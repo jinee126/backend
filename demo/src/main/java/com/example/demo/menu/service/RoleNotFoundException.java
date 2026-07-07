@@ -10,4 +10,8 @@ public class RoleNotFoundException extends RuntimeException {
     public RoleNotFoundException(UUID roleId) {
         super("Role not found: " + roleId);
     }
+
+    public RoleNotFoundException(String roleName) {
+        super("Role not found: " + roleName);
+    }
 }

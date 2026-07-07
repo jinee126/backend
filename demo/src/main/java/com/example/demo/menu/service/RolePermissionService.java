@@ -61,19 +61,37 @@ public class RolePermissionService {
         this.roleMenuPermissionRepository = roleMenuPermissionRepository;
     }
 
+    /**
+     * role_name(AWS Cognito 그룹명 등) 으로 메뉴 권한을 조회한다. (프론트엔드 진입점)
+     */
+    @Transactional(readOnly = true)
+    public RolePermissionsByRole getMenuActionsByRoleName(String roleName) {
+        Role role = roleRepository.findByRoleName(roleName)
+                .orElseThrow(() -> new RoleNotFoundException(roleName));
+        return getMenuActionsForRole(role);
+    }
+
+    /**
+     * roleId(UUID) 로 메뉴 권한을 조회한다.
+     */
     @Transactional(readOnly = true)
     public RolePermissionsByRole getMenuActionsByRoleId(UUID roleId) {
-        // 1. Role 조회
         Role role = roleRepository.findById(roleId)
                 .orElseThrow(() -> new RoleNotFoundException(roleId));
+        return getMenuActionsForRole(role);
+    }
 
+    /**
+     * 실제 트리 조립 로직. Role 엔티티를 받아 메뉴 권한 트리를 구성한다.
+     */
+    private RolePermissionsByRole getMenuActionsForRole(Role role) {
         // 2. 전체 메뉴 및 권한 조회
         List<Menu> allMenus = menuRepository.findAll();
         List<MenuPermission> allPermissions = menuPermissionRepository.findAll();
 
         // 3. Role 권한 확인 (granted 여부용)
         List<RoleMenuPermission> roleMappings =
-                roleMenuPermissionRepository.findAllByRoleIdIn(List.of(roleId));
+                roleMenuPermissionRepository.findAllByRoleIdIn(List.of(role.getId()));
         Set<Long> myGrantedPermissionIds = roleMappings.stream()
                 .map(RoleMenuPermission::getPermissionId)
                 .collect(Collectors.toSet());
@@ -208,7 +226,7 @@ public class RolePermissionService {
     @Transactional(readOnly = true)
     public List<RolePermissionsByRole> listAllMenuActions() {
         return roleRepository.findAll().stream()
-                .map(role -> getMenuActionsByRoleId(role.getId()))
+                .map(this::getMenuActionsForRole)
                 .toList();
     }
 }
