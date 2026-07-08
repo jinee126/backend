@@ -6,7 +6,7 @@ import com.example.demo.menu.dto.MenuCategoryGroup;
 import com.example.demo.menu.dto.RoleLeafMenu;
 import com.example.demo.menu.dto.RolePermissionsByRole;
 import com.example.demo.menu.dto.RoleSubMenu;
-import com.example.demo.menu.dto.RoleSummary;
+import com.example.demo.menu.dto.RoleResponse;
 import com.example.demo.menu.entity.Menu;
 import com.example.demo.menu.entity.MenuPermission;
 import com.example.demo.menu.entity.Role;
@@ -44,12 +44,6 @@ import java.util.stream.Collectors;
  */
 @Service
 public class RolePermissionService {
-
-    /**
-     * 부모 키가 이 집합에 속하면 하위 액션을 항상 granted 로 노출하는 "공개(open)" 정책 메뉴.
-     * (원본 주석: 부모 키 API_GUIDE, API_PLAYGROUND)
-     */
-    private static final Set<String> OPEN_POLICY_KEYS = Set.of("API_GUIDE", "API_PLAYGROUND");
 
     private final RoleRepository roleRepository;
     private final MenuRepository menuRepository;
@@ -133,8 +127,8 @@ public class RolePermissionService {
                 .toList();
 
         // 엔티티 → 응답 DTO 변환은 Converters 컴포넌트에 위임한다. (b 프로젝트의 converts 패턴)
-        RoleSummary roleSummary = roleConverters.converts(role);
-        return new RolePermissionsByRole(roleSummary, groups);
+        RoleResponse roleResponse = roleConverters.converts(role);
+        return new RolePermissionsByRole(roleResponse, groups);
     }
 
     private MenuCategoryGroup buildCategoryGroup(Menu root,
@@ -174,11 +168,7 @@ public class RolePermissionService {
                     .map(leafMenu -> {
                         List<MenuPermission> definedPerms =
                                 allPermsByMenuId.getOrDefault(leafMenu.getId(), List.of());
-                        List<ActionDetail> finalActions = mapActionsWithPolicy(
-                                definedPerms,
-                                grantedIds,
-                                subMenu.getMenuKey() // 부모 키 (API_GUIDE, API_PLAYGROUND)
-                        );
+                        List<ActionDetail> finalActions = mapActions(definedPerms, grantedIds);
                         return new RoleLeafMenu(
                                 leafMenu.getId(),
                                 leafMenu.getMenuKey(),
@@ -194,11 +184,7 @@ public class RolePermissionService {
             roleLeafMenus = List.of();
             List<MenuPermission> definedPerms =
                     allPermsByMenuId.getOrDefault(subMenu.getId(), List.of());
-            subMenuActions = mapActionsWithPolicy(
-                    definedPerms,
-                    grantedIds,
-                    subMenu.getMenuKey() // 부모 키 (API_GUIDE, API_PLAYGROUND)
-            );
+            subMenuActions = mapActions(definedPerms, grantedIds);
         }
 
         return new RoleSubMenu(
@@ -212,16 +198,13 @@ public class RolePermissionService {
     }
 
     /**
-     * 메뉴에 정의된 권한들을, 현재 Role 의 granted 집합과 정책 키를 반영하여 ActionDetail 로 변환한다.
+     * 메뉴에 정의된 권한들을, 현재 Role 의 granted 집합을 반영하여 ActionDetail 로 변환한다.
      *
      * @param permissions 해당 메뉴에 정의된 권한 목록
      * @param grantedIds  현재 Role 에게 부여된 permissionId 집합
-     * @param policyKey   부모 메뉴 키 (OPEN_POLICY_KEYS 에 해당하면 항상 granted 처리)
      */
-    private List<ActionDetail> mapActionsWithPolicy(List<MenuPermission> permissions,
-                                                    Set<Long> grantedIds,
-                                                    String policyKey) {
-        boolean openPolicy = policyKey != null && OPEN_POLICY_KEYS.contains(policyKey);
+    private List<ActionDetail> mapActions(List<MenuPermission> permissions,
+                                          Set<Long> grantedIds) {
         return permissions.stream()
                 .sorted(Comparator.comparing(MenuPermission::getId))
                 .map(perm -> new ActionDetail(
@@ -229,7 +212,7 @@ public class RolePermissionService {
                         perm.getPermissionKey(),
                         perm.getAction(),
                         perm.getDescription(),
-                        openPolicy || grantedIds.contains(perm.getId())
+                        grantedIds.contains(perm.getId())
                 ))
                 .toList();
     }

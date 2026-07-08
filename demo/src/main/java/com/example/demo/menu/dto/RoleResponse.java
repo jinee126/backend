@@ -12,7 +12,7 @@ import java.util.UUID;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class RoleSummary {
+public class RoleResponse {
     private UUID id;
     private String roleName;
     private String description;
