@@ -1,5 +1,6 @@
 package com.example.demo.menu.service;
 
+import com.example.demo.menu.converter.RoleConverters;
 import com.example.demo.menu.dto.ActionDetail;
 import com.example.demo.menu.dto.MenuCategoryGroup;
 import com.example.demo.menu.dto.RoleLeafMenu;
@@ -54,15 +55,18 @@ public class RolePermissionService {
     private final MenuRepository menuRepository;
     private final MenuPermissionRepository menuPermissionRepository;
     private final RoleMenuPermissionRepository roleMenuPermissionRepository;
+    private final RoleConverters roleConverters;
 
     public RolePermissionService(RoleRepository roleRepository,
                                  MenuRepository menuRepository,
                                  MenuPermissionRepository menuPermissionRepository,
-                                 RoleMenuPermissionRepository roleMenuPermissionRepository) {
+                                 RoleMenuPermissionRepository roleMenuPermissionRepository,
+                                 RoleConverters roleConverters) {
         this.roleRepository = roleRepository;
         this.menuRepository = menuRepository;
         this.menuPermissionRepository = menuPermissionRepository;
         this.roleMenuPermissionRepository = roleMenuPermissionRepository;
+        this.roleConverters = roleConverters;
     }
 
     /**
@@ -128,12 +132,8 @@ public class RolePermissionService {
                 .sorted(Comparator.comparing(MenuCategoryGroup::getMenuId))
                 .toList();
 
-        RoleSummary roleSummary = new RoleSummary(
-                role.getId(),
-                role.getRoleName(),
-                role.getDescription(),
-                0L
-        );
+        // 엔티티 → 응답 DTO 변환은 Converters 컴포넌트에 위임한다. (b 프로젝트의 converts 패턴)
+        RoleSummary roleSummary = roleConverters.converts(role);
         return new RolePermissionsByRole(roleSummary, groups);
     }
 
