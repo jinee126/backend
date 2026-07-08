@@ -1,73 +1,51 @@
 package com.example.demo.menu.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.LocalDateTime;
 
 /**
  * tb_menu_permissions - 메뉴권한 (메뉴별로 정의된 액션 단위 권한)
+ * <p>
+ * id 는 auto-increment(IDENTITY) 이므로 save 시 null 로 두면 R2DBC 가 생성된 키를 채워준다.
  */
-@Entity
-@Table(name = "tb_menu_permissions")
+@Data
+@NoArgsConstructor
+@Table("tb_menu_permissions")
 public class MenuPermission {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id", nullable = false, updatable = false)
+    @Column("id")
     private Long id;
 
-    @Column(name = "permission_key", length = 100, nullable = false, unique = true)
+    @Column("permission_key")
     private String permissionKey;
 
     /** 소속 메뉴 id (tb_menu.id) */
-    @Column(name = "menu_id", nullable = false)
+    @Column("menu_id")
     private Integer menuId;
 
     /** READ / WRITE / DELETE 등의 액션 */
-    @Column(name = "action", length = 20, nullable = false)
+    @Column("action")
     private String action;
 
-    @Column(name = "description", length = 200)
+    @Column("description")
     private String description;
 
-    @Column(name = "created_at")
+    @Column("created_at")
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at")
+    @Column("updated_at")
     private LocalDateTime updatedAt;
-
-    protected MenuPermission() {
-    }
 
     public MenuPermission(String permissionKey, Integer menuId, String action, String description) {
         this.permissionKey = permissionKey;
         this.menuId = menuId;
         this.action = action;
         this.description = description;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public String getPermissionKey() {
-        return permissionKey;
-    }
-
-    public Integer getMenuId() {
-        return menuId;
-    }
-
-    public String getAction() {
-        return action;
-    }
-
-    public String getDescription() {
-        return description;
     }
 }

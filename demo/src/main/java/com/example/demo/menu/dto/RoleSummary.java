@@ -1,14 +1,20 @@
 package com.example.demo.menu.dto;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.util.UUID;
 
 /**
  * Role 요약 정보.
  */
-public record RoleSummary(
-        UUID id,
-        String roleName,
-        String description,
-        long userCount
-) {
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class RoleSummary {
+    private UUID id;
+    private String roleName;
+    private String description;
+    private long userCount;
 }

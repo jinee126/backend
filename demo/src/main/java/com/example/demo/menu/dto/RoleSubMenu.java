@@ -1,5 +1,9 @@
 package com.example.demo.menu.dto;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.util.List;
 
 /**
@@ -9,12 +13,14 @@ import java.util.List;
  *     <li>자식이 없으면 본인이 leaf 역할을 하여 {@code actions} 에 액션이 채워지고 {@code leafMenus} 는 비어있다.</li>
  * </ul>
  */
-public record RoleSubMenu(
-        Integer subMenuId,
-        String subMenuKey,
-        String subMenuName,
-        List<RoleLeafMenu> leafMenus,
-        String path,
-        List<ActionDetail> actions
-) {
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class RoleSubMenu {
+    private Integer subMenuId;
+    private String subMenuKey;
+    private String subMenuName;
+    private List<RoleLeafMenu> leafMenus;
+    private String path;
+    private List<ActionDetail> actions;
 }

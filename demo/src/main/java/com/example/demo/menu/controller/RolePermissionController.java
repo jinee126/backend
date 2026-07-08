@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.UUID;
@@ -31,23 +32,25 @@ public class RolePermissionController {
      * 예) GET /api/v1/menus?roleName=ADMIN
      */
     @GetMapping("/api/v1/menus")
-    public ResponseEntity<ApiResult<RolePermissionsByRole>> getMenuActionsByRoleName(
+    public Mono<ResponseEntity<ApiResult<RolePermissionsByRole>>> getMenuActionsByRoleName(
             @RequestParam("roleName") String roleName) {
-        RolePermissionsByRole menusByRole = rolePermissionService.getMenuActionsByRoleName(roleName);
-        return ResponseEntity.ok(ApiResult.success(menusByRole));
+        return rolePermissionService.getMenuActionsByRoleName(roleName)
+                .map(menusByRole -> ResponseEntity.ok(ApiResult.success(menusByRole)));
     }
 
     /** roleId(UUID) 로 메뉴 목록 조회 (내부/관리용) */
     @GetMapping("/api/v1/roles/{roleId}/menus")
-    public ResponseEntity<ApiResult<RolePermissionsByRole>> getMenuActionsByRole(
+    public Mono<ResponseEntity<ApiResult<RolePermissionsByRole>>> getMenuActionsByRole(
             @PathVariable UUID roleId) {
-        RolePermissionsByRole menusByRole = rolePermissionService.getMenuActionsByRoleId(roleId);
-        return ResponseEntity.ok(ApiResult.success(menusByRole));
+        return rolePermissionService.getMenuActionsByRoleId(roleId)
+                .map(menusByRole -> ResponseEntity.ok(ApiResult.success(menusByRole)));
     }
 
     /** Role 별 현재 적용된 전체 권한 목록 (Admin > Roles 메인화면에서 사용) */
     @GetMapping("/api/v1/admin/permissions/roles")
-    public ResponseEntity<ApiResult<List<RolePermissionsByRole>>> listAll() {
-        return ResponseEntity.ok(ApiResult.success(rolePermissionService.listAllMenuActions()));
+    public Mono<ResponseEntity<ApiResult<List<RolePermissionsByRole>>>> listAll() {
+        return rolePermissionService.listAllMenuActions()
+                .collectList()
+                .map(list -> ResponseEntity.ok(ApiResult.success(list)));
     }
 }

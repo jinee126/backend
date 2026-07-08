@@ -1,9 +1,12 @@
 package com.example.demo.menu.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.LocalDateTime;
 
@@ -11,43 +14,48 @@ import java.time.LocalDateTime;
  * tb_menu - 메뉴 (parent_id 로 self-reference 트리 구조를 이룬다)
  * <p>
  * Level 1(카테고리) -> Level 2(서브메뉴) -> Level 3(리프메뉴) 최대 3-depth.
+ * <p>
+ * id 는 auto-increment 가 아닌 명시적 INTEGER PK 이므로, R2DBC 가 save 시 UPDATE 가 아닌
+ * INSERT 로 처리하도록 {@link Persistable#isNew()} 를 구현한다.
+ * ({@code @Data} 가 생성하는 {@code getId()}, {@code isNew()} 가 계약을 충족한다.)
  */
-@Entity
-@Table(name = "tb_menu")
-public class Menu {
+@Data
+@NoArgsConstructor
+@Table("tb_menu")
+public class Menu implements Persistable<Integer> {
 
-    /** tb_menu.id 는 INTEGER PK (auto-increment 아님, 명시적 지정) */
     @Id
-    @Column(name = "id", nullable = false, updatable = false)
+    @Column("id")
     private Integer id;
 
-    @Column(name = "menu_key", length = 50, nullable = false, unique = true)
+    @Column("menu_key")
     private String menuKey;
 
-    @Column(name = "menu_name", length = 100, nullable = false)
+    @Column("menu_name")
     private String menuName;
 
-    @Column(name = "path", length = 200)
+    @Column("path")
     private String path;
 
     /** 부모 메뉴 id. root 메뉴는 null. (연관관계 대신 FK 값만 보관하여 조회 로직에서 groupBy 로 조립) */
-    @Column(name = "parent_id")
+    @Column("parent_id")
     private Integer parentId;
 
-    @Column(name = "display_order", nullable = false)
+    @Column("display_order")
     private int displayOrder;
 
-    @Column(name = "is_active", nullable = false)
+    @Column("is_active")
     private boolean active = true;
 
-    @Column(name = "created_at")
+    @Column("created_at")
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at")
+    @Column("updated_at")
     private LocalDateTime updatedAt;
 
-    protected Menu() {
-    }
+    /** R2DBC 로 DB 에서 로드된 인스턴스는 신규가 아니다. (no-arg 생성자 경로 -> false) */
+    @Transient
+    private boolean isNew = false;
 
     public Menu(Integer id, String menuKey, String menuName, String path, Integer parentId, int displayOrder) {
         this.id = id;
@@ -56,33 +64,6 @@ public class Menu {
         this.path = path;
         this.parentId = parentId;
         this.displayOrder = displayOrder;
-    }
-
-    public Integer getId() {
-        return id;
-    }
-
-    public String getMenuKey() {
-        return menuKey;
-    }
-
-    public String getMenuName() {
-        return menuName;
-    }
-
-    public String getPath() {
-        return path;
-    }
-
-    public Integer getParentId() {
-        return parentId;
-    }
-
-    public int getDisplayOrder() {
-        return displayOrder;
-    }
-
-    public boolean isActive() {
-        return active;
+        this.isNew = true;
     }
 }

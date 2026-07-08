@@ -1,11 +1,12 @@
 package com.example.demo.menu.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -13,41 +14,31 @@ import java.util.UUID;
 /**
  * tb_role_menu_permissions - 권한별 메뉴권한 매핑 (Role 에게 부여된 MenuPermission)
  */
-@Entity
-@Table(name = "tb_role_menu_permissions")
-public class RoleMenuPermission {
+@Data
+@NoArgsConstructor
+@Table("tb_role_menu_permissions")
+public class RoleMenuPermission implements Persistable<UUID> {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "id", nullable = false, updatable = false)
+    @Column("id")
     private UUID id;
 
-    @Column(name = "role_id", nullable = false)
+    @Column("role_id")
     private UUID roleId;
 
-    @Column(name = "permission_id", nullable = false)
+    @Column("permission_id")
     private Long permissionId;
 
-    @Column(name = "created_at")
+    @Column("created_at")
     private LocalDateTime createdAt;
 
-    protected RoleMenuPermission() {
-    }
+    @Transient
+    private boolean isNew = false;
 
     public RoleMenuPermission(UUID roleId, Long permissionId) {
+        this.id = UUID.randomUUID();
         this.roleId = roleId;
         this.permissionId = permissionId;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getRoleId() {
-        return roleId;
-    }
-
-    public Long getPermissionId() {
-        return permissionId;
+        this.isNew = true;
     }
 }

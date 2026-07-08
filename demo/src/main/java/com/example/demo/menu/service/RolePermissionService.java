@@ -15,7 +15,8 @@ import com.example.demo.menu.repository.MenuRepository;
 import com.example.demo.menu.repository.RoleMenuPermissionRepository;
 import com.example.demo.menu.repository.RoleRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,7 +28,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * 메뉴 권한 조회 로직. (원본 Kotlin RolePermissionService 를 Java + JPA 로 포팅)
+ * 메뉴 권한 조회 로직. (원본 Kotlin RolePermissionService 를 Java + WebFlux/R2DBC 로 포팅)
  * <p>
  * 메뉴는 {@code parent_id} 로 최대 3-depth 트리를 이룬다:
  * <pre>
@@ -36,6 +37,9 @@ import java.util.stream.Collectors;
  *       Level 3 (리프메뉴)    -> RoleLeafMenu
  * </pre>
  * 실제 액션 권한(ActionDetail)은 트리의 leaf 레벨(자식이 없는 노드)에 매핑된다.
+ * <p>
+ * R2DBC 로 필요한 데이터(메뉴/권한/부여매핑)를 논블로킹으로 모두 수집한 뒤,
+ * 트리 조립은 순수(pure) 동기 로직으로 처리한다.
  */
 @Service
 public class RolePermissionService {
@@ -64,34 +68,44 @@ public class RolePermissionService {
     /**
      * role_name(AWS Cognito 그룹명 등) 으로 메뉴 권한을 조회한다. (프론트엔드 진입점)
      */
-    @Transactional(readOnly = true)
-    public RolePermissionsByRole getMenuActionsByRoleName(String roleName) {
-        Role role = roleRepository.findByRoleName(roleName)
-                .orElseThrow(() -> new RoleNotFoundException(roleName));
-        return getMenuActionsForRole(role);
+    public Mono<RolePermissionsByRole> getMenuActionsByRoleName(String roleName) {
+        return roleRepository.findByRoleName(roleName)
+                .switchIfEmpty(Mono.error(() -> new RoleNotFoundException(roleName)))
+                .flatMap(this::getMenuActionsForRole);
     }
 
     /**
      * roleId(UUID) 로 메뉴 권한을 조회한다.
      */
-    @Transactional(readOnly = true)
-    public RolePermissionsByRole getMenuActionsByRoleId(UUID roleId) {
-        Role role = roleRepository.findById(roleId)
-                .orElseThrow(() -> new RoleNotFoundException(roleId));
-        return getMenuActionsForRole(role);
+    public Mono<RolePermissionsByRole> getMenuActionsByRoleId(UUID roleId) {
+        return roleRepository.findById(roleId)
+                .switchIfEmpty(Mono.error(() -> new RoleNotFoundException(roleId)))
+                .flatMap(this::getMenuActionsForRole);
     }
 
     /**
      * 실제 트리 조립 로직. Role 엔티티를 받아 메뉴 권한 트리를 구성한다.
+     * <p>
+     * 전체 메뉴/권한/부여매핑을 논블로킹으로 모은 뒤, 순수 로직으로 트리를 조립한다.
      */
-    private RolePermissionsByRole getMenuActionsForRole(Role role) {
-        // 2. 전체 메뉴 및 권한 조회
-        List<Menu> allMenus = menuRepository.findAll();
-        List<MenuPermission> allPermissions = menuPermissionRepository.findAll();
+    private Mono<RolePermissionsByRole> getMenuActionsForRole(Role role) {
+        Mono<List<Menu>> allMenusMono = menuRepository.findAll().collectList();
+        Mono<List<MenuPermission>> allPermsMono = menuPermissionRepository.findAll().collectList();
+        Mono<List<RoleMenuPermission>> roleMappingsMono =
+                roleMenuPermissionRepository.findAllByRoleId(role.getId()).collectList();
 
+        return Mono.zip(allMenusMono, allPermsMono, roleMappingsMono)
+                .map(tuple -> assembleTree(role, tuple.getT1(), tuple.getT2(), tuple.getT3()));
+    }
+
+    /**
+     * 순수(pure) 트리 조립: 수집된 목록만으로 결과 DTO 를 만든다. (DB 접근 없음)
+     */
+    private RolePermissionsByRole assembleTree(Role role,
+                                               List<Menu> allMenus,
+                                               List<MenuPermission> allPermissions,
+                                               List<RoleMenuPermission> roleMappings) {
         // 3. Role 권한 확인 (granted 여부용)
-        List<RoleMenuPermission> roleMappings =
-                roleMenuPermissionRepository.findAllByRoleIdIn(List.of(role.getId()));
         Set<Long> myGrantedPermissionIds = roleMappings.stream()
                 .map(RoleMenuPermission::getPermissionId)
                 .collect(Collectors.toSet());
@@ -111,7 +125,7 @@ public class RolePermissionService {
 
         List<MenuCategoryGroup> groups = rootMenus.stream()
                 .map(root -> buildCategoryGroup(root, menusByParentId, allPermsByMenuId, myGrantedPermissionIds))
-                .sorted(Comparator.comparing(MenuCategoryGroup::menuId))
+                .sorted(Comparator.comparing(MenuCategoryGroup::getMenuId))
                 .toList();
 
         RoleSummary roleSummary = new RoleSummary(
@@ -132,7 +146,7 @@ public class RolePermissionService {
 
         List<RoleSubMenu> roleSubMenus = subMenuList.stream()
                 .map(subMenu -> buildSubMenu(subMenu, menusByParentId, allPermsByMenuId, grantedIds))
-                .sorted(Comparator.comparing(RoleSubMenu::subMenuId))
+                .sorted(Comparator.comparing(RoleSubMenu::getSubMenuId))
                 .toList();
 
         return new MenuCategoryGroup(
@@ -173,7 +187,7 @@ public class RolePermissionService {
                                 finalActions
                         );
                     })
-                    .sorted(Comparator.comparing(RoleLeafMenu::leafMenuId))
+                    .sorted(Comparator.comparing(RoleLeafMenu::getLeafMenuId))
                     .toList();
         } else {
             // Case B: 2 Depth (자식이 없음 -> 본인이 Leaf 역할)
@@ -223,10 +237,8 @@ public class RolePermissionService {
     /**
      * 전체 Role 에 대한 메뉴 권한 목록. (Admin > Roles 메인화면에서 사용)
      */
-    @Transactional(readOnly = true)
-    public List<RolePermissionsByRole> listAllMenuActions() {
-        return roleRepository.findAll().stream()
-                .map(this::getMenuActionsForRole)
-                .toList();
+    public Flux<RolePermissionsByRole> listAllMenuActions() {
+        return roleRepository.findAll()
+                .concatMap(this::getMenuActionsForRole);
     }
 }

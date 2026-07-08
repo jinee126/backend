@@ -1,64 +1,49 @@
 package com.example.demo.menu.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
  * tb_role - 권한(Role)
+ * <p>
+ * UUID PK 는 JPA 의 @GeneratedValue 대신 애플리케이션에서 생성한다. (R2DBC 는 UUID 자동생성 미지원)
  */
-@Entity
-@Table(name = "tb_role")
-public class Role {
+@Data
+@NoArgsConstructor
+@Table("tb_role")
+public class Role implements Persistable<UUID> {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "id", nullable = false, updatable = false)
+    @Column("id")
     private UUID id;
 
-    @Column(name = "role_name", length = 50, nullable = false, unique = true)
+    @Column("role_name")
     private String roleName;
 
-    @Column(name = "description", length = 200)
+    @Column("description")
     private String description;
 
-    @Column(name = "created_at")
+    @Column("created_at")
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at")
+    @Column("updated_at")
     private LocalDateTime updatedAt;
 
-    protected Role() {
-    }
+    @Transient
+    private boolean isNew = false;
 
     public Role(String roleName, String description) {
+        this.id = UUID.randomUUID();
         this.roleName = roleName;
         this.description = description;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public String getRoleName() {
-        return roleName;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
+        this.isNew = true;
     }
 }
