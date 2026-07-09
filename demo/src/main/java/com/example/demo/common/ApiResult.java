@@ -1,5 +1,8 @@
 package com.example.demo.common;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -24,14 +27,17 @@ import java.time.Instant;
  * }
  * </pre>
  */
-public record ApiResult<T>(
-        T data,
-        boolean success,
-        int status,
-        String message,
-        ErrorDetail error,
-        String timestamp
-) {
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ApiResult<T> {
+
+    private T data;
+    private boolean success;
+    private int status;
+    private String message;
+    private ErrorDetail error;
+    private String timestamp;
 
     /** timestamp 를 자동으로 채워주는 보조 생성자. */
     public ApiResult(T data, boolean success, int status, String message, ErrorDetail error) {
@@ -68,9 +74,11 @@ public record ApiResult<T>(
     }
 
     /** 에러 상세. (원본 Kotlin 의 ErrorDetail 대응) */
-    public record ErrorDetail(
-            String errorCode,
-            String details
-    ) {
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ErrorDetail {
+        private String errorCode;
+        private String details;
     }
 }

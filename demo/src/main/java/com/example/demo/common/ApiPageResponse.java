@@ -1,5 +1,10 @@
 package com.example.demo.common;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.util.List;
 
 /**
@@ -17,14 +22,20 @@ import java.util.List;
  * }
  * </pre>
  */
-public record ApiPageResponse<T>(
-        List<T> content,
-        int pageNumber,
-        long totalElements,
-        int totalPages,
-        int currentPage,
-        boolean isLast
-) {
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ApiPageResponse<T> {
+
+    private List<T> content;
+    private int pageNumber;
+    private long totalElements;
+    private int totalPages;
+    private int currentPage;
+
+    /** boolean 필드는 Jackson 이 "last" 로 축약하므로, JSON 키를 "isLast" 로 고정한다. */
+    @JsonProperty("isLast")
+    private boolean isLast;
 
     /**
      * 원본 Kotlin 의 companion object of(...) 대응.
