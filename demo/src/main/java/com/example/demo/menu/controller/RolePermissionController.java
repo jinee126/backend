@@ -35,7 +35,7 @@ public class RolePermissionController {
     public Mono<ResponseEntity<ApiResult<RolePermissionsByRole>>> getMenuActionsByRoleName(
             @RequestParam("roleName") String roleName) {
         return rolePermissionService.getMenuActionsByRoleName(roleName)
-                .map(menusByRole -> ResponseEntity.ok(ApiResult.success(menusByRole)));
+                .map(ApiResult::success);
     }
 
     /** roleId(UUID) 로 메뉴 목록 조회 (내부/관리용) */
@@ -43,7 +43,7 @@ public class RolePermissionController {
     public Mono<ResponseEntity<ApiResult<RolePermissionsByRole>>> getMenuActionsByRole(
             @PathVariable UUID roleId) {
         return rolePermissionService.getMenuActionsByRoleId(roleId)
-                .map(menusByRole -> ResponseEntity.ok(ApiResult.success(menusByRole)));
+                .map(ApiResult::success);
     }
 
     /** Role 별 현재 적용된 전체 권한 목록 (Admin > Roles 메인화면에서 사용) */
@@ -51,6 +51,6 @@ public class RolePermissionController {
     public Mono<ResponseEntity<ApiResult<List<RolePermissionsByRole>>>> listAll() {
         return rolePermissionService.listAllMenuActions()
                 .collectList()
-                .map(list -> ResponseEntity.ok(ApiResult.success(list)));
+                .map(ApiResult::success);
     }
 }
