@@ -43,7 +43,7 @@ import java.util.stream.Collectors;
  * 트리 조립은 순수(pure) 동기 로직으로 처리한다.
  */
 @Service
-public class RolePermissionService {
+public class RolePermissionService implements RoleService {
 
     private final RoleRepository roleRepository;
     private final MenuRepository menuRepository;
@@ -66,6 +66,7 @@ public class RolePermissionService {
     /**
      * role_name(AWS Cognito 그룹명 등) 으로 메뉴 권한을 조회한다. (프론트엔드 진입점)
      */
+    @Override
     public Mono<RolePermissionsByRole> getMenuActionsByRoleName(String roleName) {
         return roleRepository.findByRoleName(roleName)
                 .switchIfEmpty(Mono.error(() -> new RoleNotFoundException(roleName)))
@@ -75,6 +76,7 @@ public class RolePermissionService {
     /**
      * roleId(UUID) 로 메뉴 권한을 조회한다.
      */
+    @Override
     public Mono<RolePermissionsByRole> getMenuActionsByRoleId(UUID roleId) {
         return roleRepository.findById(roleId)
                 .switchIfEmpty(Mono.error(() -> new RoleNotFoundException(roleId)))
@@ -220,6 +222,7 @@ public class RolePermissionService {
     /**
      * 전체 Role 에 대한 메뉴 권한 목록. (Admin > Roles 메인화면에서 사용)
      */
+    @Override
     public Flux<RolePermissionsByRole> listAllMenuActions() {
         return roleRepository.findAll()
                 .concatMap(this::getMenuActionsForRole);

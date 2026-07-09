@@ -13,6 +13,6 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class RolePermissionsByRole {
-    private RoleSummary role;
+    private RoleResponse role;
     private List<MenuCategoryGroup> menus;
 }
