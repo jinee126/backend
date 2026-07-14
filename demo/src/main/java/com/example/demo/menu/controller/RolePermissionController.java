@@ -2,10 +2,13 @@ package com.example.demo.menu.controller;
 
 import com.example.demo.common.ApiResult;
 import com.example.demo.menu.dto.RolePermissionsByRole;
+import com.example.demo.menu.dto.UpdateRolePermissionsRequest;
 import com.example.demo.menu.service.RolePermissionService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
@@ -51,6 +54,18 @@ public class RolePermissionController {
     public Mono<ResponseEntity<ApiResult<List<RolePermissionsByRole>>>> listAll() {
         return rolePermissionService.listAllMenuActions()
                 .collectList()
+                .map(ApiResult::success);
+    }
+
+    /**
+     * roleId 의 부여 권한 집합을 교체(저장)한다. (메뉴 관리 화면의 저장 버튼)
+     * 예) PUT /api/v1/roles/{roleId}/permissions  body: { "grantedPermissionIds": [1, 3] }
+     */
+    @PutMapping("/api/v1/roles/{roleId}/permissions")
+    public Mono<ResponseEntity<ApiResult<RolePermissionsByRole>>> updatePermissions(
+            @PathVariable UUID roleId,
+            @RequestBody UpdateRolePermissionsRequest request) {
+        return rolePermissionService.updateRolePermissions(roleId, request.getGrantedPermissionIds())
                 .map(ApiResult::success);
     }
 }

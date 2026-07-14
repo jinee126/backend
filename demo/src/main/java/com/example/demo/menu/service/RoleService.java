@@ -4,6 +4,7 @@ import com.example.demo.menu.dto.RolePermissionsByRole;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.Collection;
 import java.util.UUID;
 
 /**
@@ -27,4 +28,12 @@ public interface RoleService {
      * 전체 Role 에 대한 메뉴 권한 목록. (Admin > Roles 메인화면에서 사용)
      */
     Flux<RolePermissionsByRole> listAllMenuActions();
+
+    /**
+     * roleId(UUID) 의 부여 권한 집합을 통째로 교체하고, 갱신된 메뉴 권한 트리를 반환한다.
+     *
+     * @param roleId               대상 Role
+     * @param grantedPermissionIds 새로 부여할 permissionId 집합
+     */
+    Mono<RolePermissionsByRole> updateRolePermissions(UUID roleId, Collection<Long> grantedPermissionIds);
 }

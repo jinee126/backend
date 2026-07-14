@@ -10,6 +10,7 @@ import com.example.demo.menu.repository.RoleMenuPermissionRepository;
 import com.example.demo.menu.repository.RoleRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
@@ -59,7 +60,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         // 메뉴 트리
         //  1. DASHBOARD (root)
         //     10. USER_MGMT (2-depth leaf)
-        //     11. API_GUIDE (3-depth parent, open policy)
+        //     11. API_GUIDE (3-depth parent)
         //        100. API_GUIDE_OVERVIEW (leaf)
         List<Menu> menus = List.of(
                 new Menu(1, "DASHBOARD", "대시보드", "/dashboard", null, 0),
@@ -68,20 +69,26 @@ public class DemoDataSeeder implements CommandLineRunner {
                 new Menu(100, "API_GUIDE_OVERVIEW", "개요", "/api-guide/overview", 11, 0)
         );
 
+        // 각 메뉴마다 고정 5종(READ/CREATE/UPDATE/DELETE/EXPORT) 권한을 자동 생성한다.
+        List<MenuPermission> permissions = menus.stream()
+                .flatMap(menu -> MenuActions.buildFor(menu.getId(), menu.getMenuKey()).stream())
+                .toList();
+
         return roleRepository.save(admin)
                 .thenMany(menuRepository.saveAll(menus))
-                .then(menuPermissionRepository.save(
-                        new MenuPermission("USER_READ", 10, "READ", "사용자 조회")))
-                .flatMap(userRead ->
-                        // USER_WRITE, GUIDE_READ 정의
-                        menuPermissionRepository.save(
-                                        new MenuPermission("USER_WRITE", 10, "WRITE", "사용자 수정"))
-                                .then(menuPermissionRepository.save(
-                                        new MenuPermission("GUIDE_READ", 100, "READ", "가이드 조회")))
-                                // Role 에 USER_READ 만 부여 -> USER_WRITE 는 granted=false,
-                                // GUIDE_READ 는 open policy 로 granted=true 가 되어야 한다.
-                                .then(roleMenuPermissionRepository.save(
-                                        new RoleMenuPermission(admin.getId(), userRead.getId()))))
+                .thenMany(menuPermissionRepository.saveAll(permissions))
+                .collectList()
+                .flatMap(savedPerms -> {
+                    // 데모: USER_MGMT(10) 의 5종 전체 + API_GUIDE_OVERVIEW(100) 의 READ 를 ADMIN 에 부여
+                    List<RoleMenuPermission> grants = savedPerms.stream()
+                            .filter(p -> p.getMenuId() == 10
+                                    || (p.getMenuId() == 100 && "READ".equals(p.getAction())))
+                            .map(p -> new RoleMenuPermission(admin.getId(), p.getId()))
+                            .toList();
+                    return Flux.fromIterable(grants)
+                            .concatMap(roleMenuPermissionRepository::save)
+                            .then();
+                })
                 .doOnSuccess(saved ->
                         System.out.println("[DemoDataSeeder] seeded ADMIN role id = " + admin.getId()))
                 .then();

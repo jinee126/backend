@@ -16,12 +16,15 @@ import com.example.demo.menu.repository.MenuRepository;
 import com.example.demo.menu.repository.RoleMenuPermissionRepository;
 import com.example.demo.menu.repository.RoleRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -76,8 +79,8 @@ public class RolePermissionService implements RoleService {
     /**
      * roleId(UUID) 로 메뉴 권한을 조회한다.
      */
-    @Override
-    public Mono<RolePermissionsByRole> getMenuActionsByRoleId(UUID roleId) {
+        @Override
+        public Mono<RolePermissionsByRole> getMenuActionsByRoleId(UUID roleId) {
         return roleRepository.findById(roleId)
                 .switchIfEmpty(Mono.error(() -> new RoleNotFoundException(roleId)))
                 .flatMap(this::getMenuActionsForRole);
@@ -226,5 +229,28 @@ public class RolePermissionService implements RoleService {
     public Flux<RolePermissionsByRole> listAllMenuActions() {
         return roleRepository.findAll()
                 .concatMap(this::getMenuActionsForRole);
+    }
+
+    /**
+     * Role 의 부여 권한 집합을 통째로 교체한다. (기존 매핑 전량 삭제 후 신규 매핑 삽입)
+     * <p>
+     * 삭제/삽입을 하나의 트랜잭션으로 묶어 중간 실패 시 롤백되도록 한다.
+     * 교체 후 갱신된 트리를 다시 조립해 반환한다.
+     */
+    @Override
+    @Transactional
+    public Mono<RolePermissionsByRole> updateRolePermissions(UUID roleId,
+                                                             Collection<Long> grantedPermissionIds) {
+        // 중복 제거 + 입력 순서 유지
+        Set<Long> targetIds = new LinkedHashSet<>(
+                grantedPermissionIds == null ? List.of() : grantedPermissionIds);
+
+        return roleRepository.findById(roleId)
+                .switchIfEmpty(Mono.error(() -> new RoleNotFoundException(roleId)))
+                .flatMap(role -> roleMenuPermissionRepository.deleteAllByRoleId(roleId)
+                        .thenMany(Flux.fromIterable(targetIds)
+                                .map(permissionId -> new RoleMenuPermission(roleId, permissionId))
+                                .concatMap(roleMenuPermissionRepository::save))
+                        .then(getMenuActionsForRole(role)));
     }
 }
