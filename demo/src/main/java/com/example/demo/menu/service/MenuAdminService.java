@@ -1,8 +1,6 @@
 package com.example.demo.menu.service;
 
 import com.example.demo.common.ErrorCode;
-import com.example.demo.menu.MenuActions;
-import com.example.demo.menu.dto.CreateMenuRequest;
 import com.example.demo.menu.dto.MenuNode;
 import com.example.demo.menu.dto.UpdateMenuRequest;
 import com.example.demo.menu.entity.Menu;
@@ -17,6 +15,7 @@ import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -51,7 +50,7 @@ public class MenuAdminService {
      * 메뉴 생성. id 는 서버가 채번(max+1)하고, 고정 5종 권한을 자동 생성한다.
      */
     @Transactional
-    public Mono<List<MenuNode>> create(CreateMenuRequest request) {
+    public Mono<List<MenuNode>> create(MenuNode request) {
         return menuRepository.findAll().collectList()
                 .flatMap(existing -> {
                     boolean duplicated = existing.stream()
@@ -73,7 +72,7 @@ public class MenuAdminService {
                     menu.setUpdatedAt(LocalDateTime.now());
 
                     List<MenuPermission> permissions =
-                            MenuActions.buildFor(nextId, request.getMenuKey());
+                            buildPermissions(nextId, request.getMenuKey());
 
                     return menuRepository.save(menu)
                             .thenMany(menuPermissionRepository.saveAll(permissions))
@@ -139,6 +138,42 @@ public class MenuAdminService {
                             .then(menuPermissionRepository.deleteAllByMenuId(menuId))
                             .then(menuRepository.deleteById(menuId));
                 });
+    }
+
+    /**
+     * 모든 메뉴에 공통으로 부여되는 고정 5종 액션. (순서가 곧 화면 표시 순서)
+     * 메뉴 생성 시 이 5종에 대응하는 {@link MenuPermission} 5개가 자동 생성된다.
+     */
+    public enum Action {
+        APPROVE("승인"),
+        READ("조회"),
+        CREATE("등록"),
+        UPDATE("수정"),
+        DELETE("삭제");
+
+        private final String description;
+
+        Action(String description) {
+            this.description = description;
+        }
+
+        public String getDescription() {
+            return description;
+        }
+    }
+
+    /**
+     * 특정 메뉴에 대한 고정 5종 {@link MenuPermission} 목록을 만든다.
+     * (permission_key = {menuKey}_{action} 규칙으로 유일성 보장, id 는 IDENTITY 로 저장 시 채워짐)
+     */
+    public static List<MenuPermission> buildPermissions(Integer menuId, String menuKey) {
+        return Arrays.stream(Action.values())
+                .map(action -> new MenuPermission(
+                        menuKey + "_" + action.name(),
+                        menuId,
+                        action.name(),
+                        action.getDescription()))
+                .toList();
     }
 
     /** 평면 메뉴 목록을 parentId 기준 트리로 조립한다. (표시순서 -> id 순 정렬) */

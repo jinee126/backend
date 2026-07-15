@@ -4,6 +4,7 @@ import com.example.demo.menu.entity.Menu;
 import com.example.demo.menu.entity.MenuPermission;
 import com.example.demo.menu.entity.Role;
 import com.example.demo.menu.entity.RoleMenuPermission;
+import com.example.demo.menu.service.MenuAdminService;
 import com.example.demo.menu.repository.MenuPermissionRepository;
 import com.example.demo.menu.repository.MenuRepository;
 import com.example.demo.menu.repository.RoleMenuPermissionRepository;
@@ -69,9 +70,9 @@ public class DemoDataSeeder implements CommandLineRunner {
                 new Menu(100, "API_GUIDE_OVERVIEW", "개요", "/api-guide/overview", 11, 0)
         );
 
-        // 각 메뉴마다 고정 5종(READ/CREATE/UPDATE/DELETE/EXPORT) 권한을 자동 생성한다.
+        // 각 메뉴마다 고정 5종(APPROVE/READ/CREATE/UPDATE/DELETE) 권한을 자동 생성한다.
         List<MenuPermission> permissions = menus.stream()
-                .flatMap(menu -> MenuActions.buildFor(menu.getId(), menu.getMenuKey()).stream())
+                .flatMap(menu -> MenuAdminService.buildPermissions(menu.getId(), menu.getMenuKey()).stream())
                 .toList();
 
         return roleRepository.save(admin)

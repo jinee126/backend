@@ -1,7 +1,6 @@
 package com.example.demo.menu.controller;
 
 import com.example.demo.common.ApiResult;
-import com.example.demo.menu.dto.CreateMenuRequest;
 import com.example.demo.menu.dto.MenuNode;
 import com.example.demo.menu.dto.UpdateMenuRequest;
 import com.example.demo.menu.service.MenuAdminService;
@@ -42,7 +41,7 @@ public class MenuAdminController {
     /** 메뉴 생성 (고정 5종 권한 자동 생성) */
     @PostMapping
     public Mono<ResponseEntity<ApiResult<List<MenuNode>>>> create(
-            @RequestBody CreateMenuRequest request) {
+            @RequestBody MenuNode request) {
         return menuAdminService.create(request).map(ApiResult::success);
     }
 
