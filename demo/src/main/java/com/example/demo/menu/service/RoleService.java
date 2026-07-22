@@ -1,5 +1,6 @@
 package com.example.demo.menu.service;
 
+import com.example.demo.menu.dto.CreateRoleRequest;
 import com.example.demo.menu.dto.RolePermissionsByRole;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -36,4 +37,15 @@ public interface RoleService {
      * @param grantedPermissionIds 새로 부여할 permissionId 집합
      */
     Mono<RolePermissionsByRole> updateRolePermissions(UUID roleId, Collection<Long> grantedPermissionIds);
+
+    /**
+     * Role 을 생성하고, 요청에 담긴 메뉴권한(permissionId) 매핑을 함께 저장한 뒤,
+     * 생성된 Role 의 메뉴 권한 트리를 반환한다.
+     */
+    Mono<RolePermissionsByRole> createRole(CreateRoleRequest request);
+
+    /**
+     * Role 을 삭제한다. 해당 Role 의 메뉴권한 매핑(role_menu_permissions)도 함께 정리한다.
+     */
+    Mono<Void> deleteRole(UUID roleId);
 }

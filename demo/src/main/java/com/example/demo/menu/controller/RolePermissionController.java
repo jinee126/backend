@@ -1,12 +1,16 @@
 package com.example.demo.menu.controller;
 
 import com.example.demo.common.ApiResult;
+import com.example.demo.menu.dto.CreateRoleRequest;
 import com.example.demo.menu.dto.RolePermissionsByRole;
 import com.example.demo.menu.dto.UpdateRolePermissionsRequest;
 import com.example.demo.menu.service.RolePermissionService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -67,5 +71,26 @@ public class RolePermissionController {
             @RequestBody UpdateRolePermissionsRequest request) {
         return rolePermissionService.updateRolePermissions(roleId, request.getGrantedPermissionIds())
                 .map(ApiResult::success);
+    }
+
+    /**
+     * Role 을 생성(저장)한다. Role 기본 정보와 함께 최초 부여할 메뉴권한 매핑도 저장한다.
+     * 예) POST /api/v1/roles  body: { "roleName": "ADMIN", "description": "...", "grantedPermissionIds": [1, 3] }
+     */
+    @PostMapping("/api/v1/roles")
+    public Mono<ResponseEntity<ApiResult<RolePermissionsByRole>>> createRole(
+            @RequestBody CreateRoleRequest request) {
+        return rolePermissionService.createRole(request)
+                .map(result -> ApiResult.success(result, HttpStatus.CREATED));
+    }
+
+    /**
+     * Role 을 삭제한다. 해당 Role 의 메뉴권한 매핑도 함께 삭제된다.
+     * 예) DELETE /api/v1/roles/{roleId}
+     */
+    @DeleteMapping("/api/v1/roles/{roleId}")
+    public Mono<ResponseEntity<ApiResult<Void>>> deleteRole(@PathVariable UUID roleId) {
+        return rolePermissionService.deleteRole(roleId)
+                .then(Mono.fromSupplier(() -> ApiResult.success(HttpStatus.OK, "Role 이 삭제되었습니다.")));
     }
 }

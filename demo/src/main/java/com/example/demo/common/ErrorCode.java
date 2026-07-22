@@ -20,7 +20,12 @@ public enum ErrorCode {
     FORBIDDEN(HttpStatus.FORBIDDEN, "AUTH_403", "접근 권한이 없습니다."),
 
     // 도메인 - Role
-    ROLE_NOT_FOUND(HttpStatus.NOT_FOUND, "ROLE_404", "해당 Role 을 찾을 수 없습니다.");
+    ROLE_NOT_FOUND(HttpStatus.NOT_FOUND, "ROLE_404", "해당 Role 을 찾을 수 없습니다."),
+
+    // 도메인 - Menu
+    MENU_NOT_FOUND(HttpStatus.NOT_FOUND, "MENU_404", "해당 메뉴를 찾을 수 없습니다."),
+    MENU_DUPLICATE_KEY(HttpStatus.BAD_REQUEST, "MENU_400_1", "이미 존재하는 메뉴 키입니다."),
+    MENU_HAS_CHILDREN(HttpStatus.BAD_REQUEST, "MENU_400_2", "하위 메뉴가 있어 삭제할 수 없습니다.");
 
     private final HttpStatus httpStatusCode;
     private final String code;

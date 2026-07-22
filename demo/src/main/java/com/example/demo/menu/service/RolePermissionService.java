@@ -2,6 +2,7 @@ package com.example.demo.menu.service;
 
 import com.example.demo.menu.converter.RoleConverters;
 import com.example.demo.menu.dto.ActionDetail;
+import com.example.demo.menu.dto.CreateRoleRequest;
 import com.example.demo.menu.dto.MenuCategoryGroup;
 import com.example.demo.menu.dto.RoleLeafMenu;
 import com.example.demo.menu.dto.RolePermissionsByRole;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -211,6 +213,7 @@ public class RolePermissionService implements RoleService {
     private List<ActionDetail> mapActions(List<MenuPermission> permissions,
                                           Set<Long> grantedIds) {
         return permissions.stream()
+                .filter(perm -> grantedIds.contains(perm.getId()))
                 .sorted(Comparator.comparing(MenuPermission::getId))
                 .map(perm -> new ActionDetail(
                         perm.getId(),
@@ -252,5 +255,43 @@ public class RolePermissionService implements RoleService {
                                 .map(permissionId -> new RoleMenuPermission(roleId, permissionId))
                                 .concatMap(roleMenuPermissionRepository::save))
                         .then(getMenuActionsForRole(role)));
+    }
+
+    /**
+     * Role 을 생성하고, 요청의 메뉴권한 매핑을 함께 저장한다.
+     * <p>
+     * Role 저장과 매핑 삽입을 하나의 트랜잭션으로 묶어 중간 실패 시 롤백되도록 한다.
+     * 저장 후 갱신된 트리를 조립해 반환한다.
+     */
+    @Override
+    @Transactional
+    public Mono<RolePermissionsByRole> createRole(CreateRoleRequest request) {
+        // 중복 제거 + 입력 순서 유지
+        Set<Long> targetIds = new LinkedHashSet<>(
+                request.getGrantedPermissionIds() == null ? List.of() : request.getGrantedPermissionIds());
+
+        Role role = new Role(request.getRoleName(), request.getDescription());
+        role.setCreatedAt(LocalDateTime.now());
+        role.setUpdatedAt(LocalDateTime.now());
+
+        return roleRepository.save(role)
+                .flatMap(saved -> Flux.fromIterable(targetIds)
+                        .map(permissionId -> new RoleMenuPermission(saved.getId(), permissionId))
+                        .concatMap(roleMenuPermissionRepository::save)
+                        .then(getMenuActionsForRole(saved)));
+    }
+
+    /**
+     * Role 을 삭제한다. 해당 Role 의 메뉴권한 매핑을 먼저 정리한 뒤 Role 을 삭제한다.
+     * <p>
+     * 매핑 삭제와 Role 삭제를 하나의 트랜잭션으로 묶는다.
+     */
+    @Override
+    @Transactional
+    public Mono<Void> deleteRole(UUID roleId) {
+        return roleRepository.findById(roleId)
+                .switchIfEmpty(Mono.error(() -> new RoleNotFoundException(roleId)))
+                .flatMap(role -> roleMenuPermissionRepository.deleteAllByRoleId(roleId)
+                        .then(roleRepository.deleteById(roleId)));
     }
 }
