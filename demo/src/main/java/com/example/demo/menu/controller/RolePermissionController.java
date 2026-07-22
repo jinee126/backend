@@ -2,6 +2,7 @@ package com.example.demo.menu.controller;
 
 import com.example.demo.common.ApiResult;
 import com.example.demo.menu.dto.CreateRoleRequest;
+import com.example.demo.menu.dto.MenuCategoryGroup;
 import com.example.demo.menu.dto.RolePermissionsByRole;
 import com.example.demo.menu.dto.UpdateRolePermissionsRequest;
 import com.example.demo.menu.service.RolePermissionService;
@@ -50,6 +51,16 @@ public class RolePermissionController {
     public Mono<ResponseEntity<ApiResult<RolePermissionsByRole>>> getMenuActionsByRole(
             @PathVariable UUID roleId) {
         return rolePermissionService.getMenuActionsByRoleId(roleId)
+                .map(ApiResult::success);
+    }
+
+    /**
+     * 전체 메뉴 트리 조회 (Role 생성 화면용). 모든 메뉴/액션을 granted=false 로 반환한다.
+     * 예) GET /api/v1/menus/all
+     */
+    @GetMapping("/api/v1/menus/all")
+    public Mono<ResponseEntity<ApiResult<List<MenuCategoryGroup>>>> getAllMenus() {
+        return rolePermissionService.getAllMenus()
                 .map(ApiResult::success);
     }
 

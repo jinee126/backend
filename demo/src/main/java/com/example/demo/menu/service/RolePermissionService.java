@@ -104,6 +104,40 @@ public class RolePermissionService implements RoleService {
     }
 
     /**
+     * 특정 Role 에 종속되지 않은 전체 메뉴 트리를 조회한다. (Role 생성 화면용)
+     * <p>
+     * 전체 메뉴/권한을 논블로킹으로 모은 뒤, 부여여부 필터 없이 모든 액션을
+     * {@code granted=false} 로 담아 트리를 조립한다.
+     */
+    @Override
+    public Mono<List<MenuCategoryGroup>> getAllMenus() {
+        Mono<List<Menu>> allMenusMono = menuRepository.findAll().collectList();
+        Mono<List<MenuPermission>> allPermsMono = menuPermissionRepository.findAll().collectList();
+
+        return Mono.zip(allMenusMono, allPermsMono)
+                .map(tuple -> assembleAllMenus(tuple.getT1(), tuple.getT2()));
+    }
+
+    /**
+     * 순수(pure) 트리 조립: Role 무관하게 전체 메뉴/액션을 담는다. (부여여부 필터 없음)
+     */
+    private List<MenuCategoryGroup> assembleAllMenus(List<Menu> allMenus,
+                                                     List<MenuPermission> allPermissions) {
+        Map<Integer, List<MenuPermission>> allPermsByMenuId = allPermissions.stream()
+                .collect(Collectors.groupingBy(MenuPermission::getMenuId));
+        Map<Integer, List<Menu>> menusByParentId = new HashMap<>();
+        for (Menu menu : allMenus) {
+            menusByParentId.computeIfAbsent(menu.getParentId(), k -> new ArrayList<>()).add(menu);
+        }
+
+        List<Menu> rootMenus = menusByParentId.getOrDefault(null, List.of());
+        return rootMenus.stream()
+                .map(root -> buildCategoryGroup(root, menusByParentId, allPermsByMenuId, Set.of(), false))
+                .sorted(Comparator.comparing(MenuCategoryGroup::getMenuId))
+                .toList();
+    }
+
+    /**
      * 순수(pure) 트리 조립: 수집된 목록만으로 결과 DTO 를 만든다. (DB 접근 없음)
      */
     private RolePermissionsByRole assembleTree(Role role,
@@ -129,7 +163,7 @@ public class RolePermissionService implements RoleService {
         List<Menu> rootMenus = menusByParentId.getOrDefault(null, List.of());
 
         List<MenuCategoryGroup> groups = rootMenus.stream()
-                .map(root -> buildCategoryGroup(root, menusByParentId, allPermsByMenuId, myGrantedPermissionIds))
+                .map(root -> buildCategoryGroup(root, menusByParentId, allPermsByMenuId, myGrantedPermissionIds, true))
                 .sorted(Comparator.comparing(MenuCategoryGroup::getMenuId))
                 .toList();
 
@@ -141,12 +175,13 @@ public class RolePermissionService implements RoleService {
     private MenuCategoryGroup buildCategoryGroup(Menu root,
                                                  Map<Integer, List<Menu>> menusByParentId,
                                                  Map<Integer, List<MenuPermission>> allPermsByMenuId,
-                                                 Set<Long> grantedIds) {
+                                                 Set<Long> grantedIds,
+                                                 boolean onlyGranted) {
         // Level 2 메뉴들 조회
         List<Menu> subMenuList = menusByParentId.getOrDefault(root.getId(), List.of());
 
         List<RoleSubMenu> roleSubMenus = subMenuList.stream()
-                .map(subMenu -> buildSubMenu(subMenu, menusByParentId, allPermsByMenuId, grantedIds))
+                .map(subMenu -> buildSubMenu(subMenu, menusByParentId, allPermsByMenuId, grantedIds, onlyGranted))
                 .sorted(Comparator.comparing(RoleSubMenu::getSubMenuId))
                 .toList();
 
@@ -161,7 +196,8 @@ public class RolePermissionService implements RoleService {
     private RoleSubMenu buildSubMenu(Menu subMenu,
                                      Map<Integer, List<Menu>> menusByParentId,
                                      Map<Integer, List<MenuPermission>> allPermsByMenuId,
-                                     Set<Long> grantedIds) {
+                                     Set<Long> grantedIds,
+                                     boolean onlyGranted) {
         // 현재 SubMenu 의 자식(Level 3)이 있는지 확인
         List<Menu> leafMenuList = menusByParentId.getOrDefault(subMenu.getId(), List.of());
 
@@ -175,7 +211,7 @@ public class RolePermissionService implements RoleService {
                     .map(leafMenu -> {
                         List<MenuPermission> definedPerms =
                                 allPermsByMenuId.getOrDefault(leafMenu.getId(), List.of());
-                        List<ActionDetail> finalActions = mapActions(definedPerms, grantedIds);
+                        List<ActionDetail> finalActions = mapActions(definedPerms, grantedIds, onlyGranted);
                         return new RoleLeafMenu(
                                 leafMenu.getId(),
                                 leafMenu.getMenuKey(),
@@ -191,7 +227,7 @@ public class RolePermissionService implements RoleService {
             roleLeafMenus = List.of();
             List<MenuPermission> definedPerms =
                     allPermsByMenuId.getOrDefault(subMenu.getId(), List.of());
-            subMenuActions = mapActions(definedPerms, grantedIds);
+            subMenuActions = mapActions(definedPerms, grantedIds, onlyGranted);
         }
 
         return new RoleSubMenu(
@@ -209,11 +245,15 @@ public class RolePermissionService implements RoleService {
      *
      * @param permissions 해당 메뉴에 정의된 권한 목록
      * @param grantedIds  현재 Role 에게 부여된 permissionId 집합
+     * @param onlyGranted true 면 부여된 권한만, false 면 정의된 모든 권한을 담는다.
+     *                    (false 인 경우 granted 플래그는 grantedIds 로 계산되며,
+     *                    Role 생성 화면처럼 grantedIds 가 비어있으면 모두 false)
      */
     private List<ActionDetail> mapActions(List<MenuPermission> permissions,
-                                          Set<Long> grantedIds) {
+                                          Set<Long> grantedIds,
+                                          boolean onlyGranted) {
         return permissions.stream()
-                .filter(perm -> grantedIds.contains(perm.getId()))
+                .filter(perm -> !onlyGranted || grantedIds.contains(perm.getId()))
                 .sorted(Comparator.comparing(MenuPermission::getId))
                 .map(perm -> new ActionDetail(
                         perm.getId(),

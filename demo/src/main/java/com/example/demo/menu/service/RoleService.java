@@ -1,11 +1,13 @@
 package com.example.demo.menu.service;
 
 import com.example.demo.menu.dto.CreateRoleRequest;
+import com.example.demo.menu.dto.MenuCategoryGroup;
 import com.example.demo.menu.dto.RolePermissionsByRole;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -29,6 +31,14 @@ public interface RoleService {
      * 전체 Role 에 대한 메뉴 권한 목록. (Admin > Roles 메인화면에서 사용)
      */
     Flux<RolePermissionsByRole> listAllMenuActions();
+
+    /**
+     * 특정 Role 에 종속되지 않은, 전체 메뉴 트리를 조회한다.
+     * <p>
+     * Role 생성 화면에서 모든 메뉴/액션을 보여주고 권한을 선택하기 위한 용도이며,
+     * 모든 액션은 {@code granted=false} 로 반환된다.
+     */
+    Mono<List<MenuCategoryGroup>> getAllMenus();
 
     /**
      * roleId(UUID) 의 부여 권한 집합을 통째로 교체하고, 갱신된 메뉴 권한 트리를 반환한다.
