@@ -18,10 +18,15 @@ import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.ReactiveJwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.ReactiveJwtGrantedAuthoritiesConverterAdapter;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import static org.springframework.security.config.Customizer.withDefaults;
 
 /**
  * AWS Cognito Access Token 검증을 위한 WebFlux(리액티브) 시큐리티 설정.
@@ -41,6 +46,9 @@ public class SecurityConfig {
             ReactiveJwtAuthenticationConverter jwtAuthenticationConverter) {
 
         http
+                // CORS: 아래 corsConfigurationSource 빈을 사용한다. (보안 필터 체인에서 CORS 헤더를 붙여야
+                // 인증 실패(401) 응답에도 CORS 헤더가 포함되어 브라우저 CORS 에러를 막을 수 있다.)
+                .cors(withDefaults())
                 // REST API + Bearer 토큰 기반이므로 세션/CSRF/폼로그인/기본인증은 끈다. (stateless)
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
@@ -58,6 +66,26 @@ public class SecurityConfig {
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)));
 
         return http.build();
+    }
+
+    /**
+     * CORS 설정. 프론트(예: Vite dev 서버) 오리진에서의 요청을 허용한다.
+     * 허용 오리진은 {@code cors.allowed-origins} 프로퍼티(콤마 구분)로 조정할 수 있다.
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${cors.allowed-origins:http://localhost:5173}") List<String> allowedOrigins) {
+
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(allowedOrigins);
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of("*"));   // Authorization 헤더 포함
+        config.setAllowCredentials(false);        // Bearer 토큰만 사용하고 쿠키는 안 쓰므로 false
+        config.setMaxAge(3600L);                  // 프리플라이트 캐시(초)
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
     }
 
     /**
