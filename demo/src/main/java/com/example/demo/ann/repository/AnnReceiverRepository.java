@@ -1,6 +1,8 @@
 package com.example.demo.ann.repository;
 
+import com.example.demo.ann.entity.TbAnnReceiver;
 import com.example.demo.ann.models.AnnReceiverResponse;
+import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
@@ -9,27 +11,37 @@ import reactor.core.publisher.Mono;
 import java.time.LocalDateTime;
 import java.util.Collection;
 
+import static org.springframework.data.relational.core.query.Criteria.where;
+import static org.springframework.data.relational.core.query.Query.query;
+
 /**
  * tb_ann_receiver (안내문구 ↔ 수신자 매핑) 리포지토리.
  * <p>
- * PK 가 (ann_id, receiver_id) 복합키라 {@code R2dbcRepository}(단일 @Id 전제) 대신
- * {@link DatabaseClient} 로 SQL 을 직접 실행한다.
+ * {@link TbAnnReceiver} 는 PK 가 (ann_id, receiver_id) 복합키라 {@code R2dbcRepository}(단일 @Id 전제)를
+ * 쓸 수 없으므로, 저장/조회/삭제는 {@link R2dbcEntityTemplate} 으로 처리한다.
+ * 수신자 정보와 조인하는 상세 조회만 {@link DatabaseClient} 로 SQL 을 직접 실행한다.
  */
 @Repository
 public class AnnReceiverRepository {
 
+    private final R2dbcEntityTemplate template;
     private final DatabaseClient databaseClient;
 
-    public AnnReceiverRepository(DatabaseClient databaseClient) {
-        this.databaseClient = databaseClient;
+    public AnnReceiverRepository(R2dbcEntityTemplate template) {
+        this.template = template;
+        this.databaseClient = template.getDatabaseClient();
+    }
+
+    /** 안내문구에 매핑된 수신자 목록 */
+    public Flux<TbAnnReceiver> findAllByAnnId(String annId) {
+        return template.select(TbAnnReceiver.class)
+                .matching(query(where("annId").is(Long.valueOf(annId))))
+                .all();
     }
 
     /** 안내문구에 매핑된 수신자 ID 목록 */
     public Flux<Long> findReceiverIdsByAnnId(String annId) {
-        return databaseClient.sql("SELECT receiver_id FROM tb_ann_receiver WHERE ann_id = :annId")
-                .bind("annId", Long.valueOf(annId))
-                .map(row -> row.get("receiver_id", Long.class))
-                .all();
+        return findAllByAnnId(annId).map(TbAnnReceiver::getReceiverId);
     }
 
     /**
@@ -74,18 +86,14 @@ public class AnnReceiverRepository {
     public Mono<Long> insertAll(String annId, Collection<Long> receiverIds, String creator) {
         LocalDateTime now = LocalDateTime.now();
         return Flux.fromIterable(receiverIds)
-                .concatMap(receiverId -> {
-                    DatabaseClient.GenericExecuteSpec spec = databaseClient.sql("""
-                                    INSERT INTO tb_ann_receiver (ann_id, receiver_id, creator, create_date)
-                                    VALUES (:annId, :receiverId, :creator, :now)
-                                    """)
-                            .bind("annId", Long.valueOf(annId))
-                            .bind("receiverId", receiverId)
-                            .bind("now", now);
-                    spec = creator != null ? spec.bind("creator", creator) : spec.bindNull("creator", String.class);
-                    return spec.fetch().rowsUpdated();
-                })
-                .reduce(0L, Long::sum);
+                .map(receiverId -> TbAnnReceiver.builder()
+                        .annId(Long.valueOf(annId))
+                        .receiverId(receiverId)
+                        .creator(creator)
+                        .createDate(now)
+                        .build())
+                .concatMap(template::insert)
+                .count();
     }
 
     /** 수신자 매핑 제거 */
@@ -93,10 +101,8 @@ public class AnnReceiverRepository {
         if (receiverIds.isEmpty()) {
             return Mono.just(0L);
         }
-        return databaseClient.sql("DELETE FROM tb_ann_receiver WHERE ann_id = :annId AND receiver_id IN (:receiverIds)")
-                .bind("annId", Long.valueOf(annId))
-                .bind("receiverIds", receiverIds)
-                .fetch()
-                .rowsUpdated();
+        return template.delete(TbAnnReceiver.class)
+                .matching(query(where("annId").is(Long.valueOf(annId)).and("receiverId").in(receiverIds)))
+                .all();
     }
 }
