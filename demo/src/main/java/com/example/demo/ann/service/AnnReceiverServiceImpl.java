@@ -1,6 +1,8 @@
 package com.example.demo.ann.service;
 
 import com.example.demo.ann.entity.TbAnnReceiver;
+import com.example.demo.ann.models.AnnReceiver;
+import com.example.demo.ann.models.AnnReceiverConverters;
 import com.example.demo.ann.models.AnnReceiverResponse;
 import com.example.demo.ann.repository.AnnReceiverRepository;
 import lombok.RequiredArgsConstructor;
@@ -8,7 +10,6 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -18,6 +19,7 @@ import java.util.Set;
 public class AnnReceiverServiceImpl implements AnnReceiverService {
 
     private final AnnReceiverRepository repository;
+    private final AnnReceiverConverters converters;
 
     @Override
     public Flux<AnnReceiverResponse> getReceivers(String annId) {
@@ -29,14 +31,15 @@ public class AnnReceiverServiceImpl implements AnnReceiverService {
         if (receiverIds.isEmpty()) {
             return Mono.just(0L);
         }
-        LocalDateTime now = LocalDateTime.now();
         return repository.saveAll(receiverIds.stream()
-                        .map(receiverId -> TbAnnReceiver.builder()
-                                .annId(Long.valueOf(annId))
-                                .receiverId(receiverId)
-                                .creator(creator)
-                                .createDate(now)
-                                .build())
+                        .map(receiverId -> {
+                            AnnReceiver annReceiver = new AnnReceiver();
+                            annReceiver.setAnnId(annId);
+                            annReceiver.setReceiverId(receiverId);
+                            annReceiver.setCreator(creator);
+                            return annReceiver;
+                        })
+                        .map(converters::converts)
                         .toList())
                 .count();
     }

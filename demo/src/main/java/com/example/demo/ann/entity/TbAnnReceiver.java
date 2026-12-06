@@ -1,9 +1,6 @@
 package com.example.demo.ann.entity;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -16,10 +13,7 @@ import java.time.LocalDateTime;
  * 매핑은 추가/삭제만 하고 수정하지 않으므로 {@link #isNew()} 를 항상 true 로 두어
  * {@code save()} 가 언제나 INSERT 로 동작하게 한다.
  */
-@Builder
 @Data
-@NoArgsConstructor
-@AllArgsConstructor
 @Table("tb_ann_receiver")
 public class TbAnnReceiver implements Persistable<String> {
 
