@@ -8,8 +8,6 @@ import com.example.demo.common.ApiPageResponse;
 import com.example.demo.common.ApiResult;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,8 +19,6 @@ import reactor.core.publisher.Mono;
 
 /**
  * 안내문구 API. (게시판 {@code PostController} 형식 동일: ApiResult 로 감싸 응답)
- * <p>
- * 등록자/수정자(creator/editor)는 요청 바디가 아닌 Cognito Access Token 의 username 으로 채운다.
  */
 @RestController
 public class AnnController {
@@ -61,9 +57,8 @@ public class AnnController {
      */
     @PostMapping("/api/v1/anns")
     public Mono<ResponseEntity<ApiResult<AnnResponse>>> createAnn(
-            @RequestBody AnnSaveRequest request,
-            @AuthenticationPrincipal Jwt jwt) {
-        return annService.createAnn(request, currentUser(jwt))
+            @RequestBody AnnSaveRequest request) {
+        return annService.createAnn(request)
                 .map(result -> ApiResult.success(result, HttpStatus.CREATED));
     }
 
@@ -74,18 +69,8 @@ public class AnnController {
     @PutMapping("/api/v1/anns/{annId}")
     public Mono<ResponseEntity<ApiResult<AnnResponse>>> updateAnn(
             @PathVariable Long annId,
-            @RequestBody AnnSaveRequest request,
-            @AuthenticationPrincipal Jwt jwt) {
-        return annService.updateAnn(annId, request, currentUser(jwt))
+            @RequestBody AnnSaveRequest request) {
+        return annService.updateAnn(annId, request)
                 .map(ApiResult::success);
-    }
-
-    /** Cognito Access Token 의 username (없으면 sub) */
-    private static String currentUser(Jwt jwt) {
-        if (jwt == null) {
-            return "anonymous";
-        }
-        String username = jwt.getClaimAsString("username");
-        return username != null ? username : jwt.getSubject();
     }
 }

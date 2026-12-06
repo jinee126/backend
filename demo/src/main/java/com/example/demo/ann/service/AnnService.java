@@ -19,14 +19,14 @@ public interface AnnService {
 
     /**
      * 안내문구 등록. 내용은 tb_ann, 대상 수신자는 tb_ann_receiver(1:N) 에 저장하고,
-     * 수신자별 발송 대기 이력을 tb_ann_send_history 에 생성한다.
+     * 커밋 후 수신자별로 메일을 발송해 결과를 tb_ann_send_history 에 저장한다.
      */
-    Mono<AnnResponse> createAnn(AnnSaveRequest request, String creator);
+    Mono<AnnResponse> createAnn(AnnSaveRequest request);
 
     /**
      * 안내문구 수정. 대상 수신자는 추가/제거된 것만 반영하여,
      * 유지되는 수신자의 발송 상태(status, send_count 등)는 보존한다.
-     * 새로 추가된 수신자에 대해서만 발송 대기 이력을 생성한다.
+     * 메일은 새로 추가된 수신자에게만 발송하고, 그 결과를 발송 이력에 저장한다.
      */
-    Mono<AnnResponse> updateAnn(Long annId, AnnSaveRequest request, String editor);
+    Mono<AnnResponse> updateAnn(Long annId, AnnSaveRequest request);
 }
