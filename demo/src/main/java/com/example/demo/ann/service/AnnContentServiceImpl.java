@@ -6,7 +6,6 @@ import com.example.demo.ann.models.AnnContentConverters;
 import com.example.demo.ann.models.AnnContentReponse;
 import com.example.demo.ann.models.AnnContentRequest;
 import com.example.demo.ann.repository.AnnContentRepository;
-import com.example.demo.ann.repository.AnnReceiverRepository;
 import com.example.demo.common.ApiPageResponse;
 import com.example.demo.common.ErrorCode;
 import com.example.demo.receiver.repository.ReceiverRepository;
@@ -33,20 +32,20 @@ import java.util.Set;
 public class AnnContentServiceImpl implements AnnContentService {
 
     private final AnnContentRepository repository;
-    private final AnnReceiverRepository annReceiverRepository;
+    private final AnnReceiverService annReceiverService;
     private final ReceiverRepository receiverRepository;
     private final AnnSendService annSendService;
     private final AnnContentConverters converters;
     private final TransactionalOperator transactionalOperator;
 
     public AnnContentServiceImpl(AnnContentRepository repository,
-                                 AnnReceiverRepository annReceiverRepository,
+                                 AnnReceiverService annReceiverService,
                                  ReceiverRepository receiverRepository,
                                  AnnSendService annSendService,
                                  AnnContentConverters converters,
                                  ReactiveTransactionManager transactionManager) {
         this.repository = repository;
-        this.annReceiverRepository = annReceiverRepository;
+        this.annReceiverService = annReceiverService;
         this.receiverRepository = receiverRepository;
         this.annSendService = annSendService;
         this.converters = converters;
@@ -61,7 +60,7 @@ public class AnnContentServiceImpl implements AnnContentService {
         // 1) DB 저장 (트랜잭션): tb_ann_content + tb_ann_receiver(1:N)
         Mono<TbAnnContent> saveTx = validateReceivers(receiverIds)
                 .then(Mono.defer(() -> repository.save(converters.converts(req))))
-                .flatMap(saved -> annReceiverRepository.insertAll(saved.getId(), receiverIds, creator)
+                .flatMap(saved -> annReceiverService.insertAll(saved.getId(), receiverIds, creator)
                         .thenReturn(saved))
                 .as(transactionalOperator::transactional);
 
@@ -92,7 +91,7 @@ public class AnnContentServiceImpl implements AnnContentService {
     @Override
     public Mono<AnnContentReponse> get(String id) {
         return findAnn(id)
-                .flatMap(ann -> annReceiverRepository.findReceiversByAnnId(ann.getId())
+                .flatMap(ann -> annReceiverService.getReceivers(ann.getId())
                         .collectList()
                         .map(receivers -> converters.converts(ann, receivers)));
     }
@@ -106,7 +105,7 @@ public class AnnContentServiceImpl implements AnnContentService {
         Mono<SavedAnn> saveTx = validateReceivers(receiverIds)
                 .then(Mono.defer(() -> findAnn(id)))
                 .flatMap(ann -> repository.save(converters.converts(ann, req)))
-                .flatMap(saved -> syncReceivers(saved.getId(), receiverIds, editor)
+                .flatMap(saved -> annReceiverService.syncReceivers(saved.getId(), receiverIds, editor)
                         .map(added -> new SavedAnn(saved, added)))
                 .as(transactionalOperator::transactional);
 
@@ -118,25 +117,6 @@ public class AnnContentServiceImpl implements AnnContentService {
 
     /** 수정 트랜잭션 결과: 저장된 안내문구 + 새로 추가된 수신자 ID */
     private record SavedAnn(TbAnnContent ann, Set<Long> addedReceiverIds) {
-    }
-
-    /**
-     * 기존 매핑과 비교해 제거된 수신자는 삭제, 새로 선택된 수신자만 추가한다.
-     *
-     * @return 새로 추가된 수신자 ID (메일 발송 대상)
-     */
-    private Mono<Set<Long>> syncReceivers(String annId, Set<Long> requested, String editor) {
-        return annReceiverRepository.findReceiverIdsByAnnId(annId)
-                .collectList()
-                .flatMap(existing -> {
-                    Set<Long> toRemove = new LinkedHashSet<>(existing);
-                    toRemove.removeAll(requested);
-                    Set<Long> toAdd = new LinkedHashSet<>(requested);
-                    existing.forEach(toAdd::remove);
-                    return annReceiverRepository.deleteByAnnIdAndReceiverIds(annId, toRemove)
-                            .then(annReceiverRepository.insertAll(annId, toAdd, editor))
-                            .thenReturn(toAdd);
-                });
     }
 
     private Mono<TbAnnContent> findAnn(String id) {
