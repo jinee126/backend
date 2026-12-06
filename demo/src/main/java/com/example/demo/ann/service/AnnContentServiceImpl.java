@@ -9,8 +9,8 @@ import com.example.demo.ann.repository.AnnContentRepository;
 import com.example.demo.common.ApiPageResponse;
 import com.example.demo.common.ErrorCode;
 import com.example.demo.receiver.repository.ReceiverRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.ReactiveTransactionManager;
 import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Mono;
 
@@ -29,6 +29,7 @@ import java.util.Set;
  * </ol>
  */
 @Service
+@RequiredArgsConstructor
 public class AnnContentServiceImpl implements AnnContentService {
 
     private final AnnContentRepository repository;
@@ -37,20 +38,6 @@ public class AnnContentServiceImpl implements AnnContentService {
     private final AnnSendService annSendService;
     private final AnnContentConverters converters;
     private final TransactionalOperator transactionalOperator;
-
-    public AnnContentServiceImpl(AnnContentRepository repository,
-                                 AnnReceiverService annReceiverService,
-                                 ReceiverRepository receiverRepository,
-                                 AnnSendService annSendService,
-                                 AnnContentConverters converters,
-                                 ReactiveTransactionManager transactionManager) {
-        this.repository = repository;
-        this.annReceiverService = annReceiverService;
-        this.receiverRepository = receiverRepository;
-        this.annSendService = annSendService;
-        this.converters = converters;
-        this.transactionalOperator = TransactionalOperator.create(transactionManager);
-    }
 
     @Override
     public Mono<String> create(AnnContentRequest req) {
