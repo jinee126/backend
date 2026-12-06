@@ -1,0 +1,32 @@
+package com.example.demo.ann.service;
+
+import com.example.demo.ann.models.AnnContent;
+import com.example.demo.ann.models.AnnContentReponse;
+import com.example.demo.ann.models.AnnContentRequest;
+import com.example.demo.common.ApiPageResponse;
+import reactor.core.publisher.Mono;
+
+public interface AnnContentService {
+
+    /**
+     * 안내문구 등록. 내용은 tb_ann_content, 대상 수신자는 tb_ann_receiver(1:N) 에 저장하고,
+     * 커밋 후 수신자별로 메일을 발송해 결과를 tb_ann_send_history 에 저장한다.
+     *
+     * @return 생성된 안내문구 id
+     */
+    Mono<String> create(AnnContentRequest req);
+
+    /** 안내문구 목록 (제목 keyword 검색, 최신순 페이지네이션) */
+    Mono<ApiPageResponse<AnnContent>> gets(String keyword, int page, int size);
+
+    /** 안내문구 상세 (대상 수신자 + 발송 상태 포함) */
+    Mono<AnnContentReponse> get(String id);
+
+    /**
+     * 안내문구 수정. 수신자는 추가/제거된 것만 반영하고,
+     * 메일은 새로 추가된 수신자에게만 발송한다.
+     *
+     * @return 수정된 안내문구 id
+     */
+    Mono<String> update(String id, AnnContentRequest req);
+}
