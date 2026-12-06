@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ReceiverResponse {
-    private Long id;
+    private String id;
     private String name;
     private String email;
     /** 알림 허용 여부 (Y/N) */

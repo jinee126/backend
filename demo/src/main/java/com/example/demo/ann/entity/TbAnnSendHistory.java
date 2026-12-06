@@ -21,13 +21,13 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table("tb_ann_send_history")
-public class TbAnnSendHistory implements Persistable<String> {
+public class TbAnnSendHistory implements Persistable<Long> {
 
     @Id
-    private String id;
+    private Long id;
 
-    private String annId;
-    private String receiverId;
+    private Long annId;
+    private Long receiverId;
     private int status;
     private String errorMessage;
     private LocalDateTime attemptDate;
@@ -36,7 +36,7 @@ public class TbAnnSendHistory implements Persistable<String> {
     private LocalDateTime createDate;
 
     @Override
-    public String getId() {
+    public Long getId() {
         return id;
     }
 

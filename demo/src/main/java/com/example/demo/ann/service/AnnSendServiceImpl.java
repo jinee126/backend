@@ -52,11 +52,11 @@ public class AnnSendServiceImpl implements AnnSendService {
                 .then();
     }
 
-    private TbAnnSendHistory toHistory(String annId, Long receiverId, String requester,
+    private TbAnnSendHistory toHistory(Long annId, Long receiverId, String requester,
                                        LocalDateTime attemptDate, MailSendResult result) {
         return TbAnnSendHistory.builder()
                 .annId(annId)
-                .receiverId(String.valueOf(receiverId))
+                .receiverId(receiverId)
                 .status((result.success() ? AnnSendStatus.SUCCESS : AnnSendStatus.FAIL).getCode())
                 .errorMessage(result.errorMessage())
                 .attemptDate(attemptDate)

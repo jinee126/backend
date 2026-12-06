@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @Table("tb_ann_receiver")
-public class TbAnnReceiver implements Persistable<String> {
+public class TbAnnReceiver implements Persistable<Long> {
 
     private Long annId;
     private Long receiverId;
@@ -24,7 +24,7 @@ public class TbAnnReceiver implements Persistable<String> {
 
     /** 단일 id 컬럼 없음 */
     @Override
-    public String getId() {
+    public Long getId() {
         return null;
     }
 

@@ -9,7 +9,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.Collection;
 
-public interface AnnReceiverRepository extends R2dbcRepository<TbAnnReceiver, String> {
+public interface AnnReceiverRepository extends R2dbcRepository<TbAnnReceiver, Long> {
 
     Flux<TbAnnReceiver> findAllByAnnId(Long annId);
 

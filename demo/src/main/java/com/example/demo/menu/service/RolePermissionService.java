@@ -127,13 +127,13 @@ public class RolePermissionService implements RoleService {
                 .collect(Collectors.groupingBy(MenuPermission::getMenuId));
         Map<Integer, List<Menu>> menusByParentId = new HashMap<>();
         for (Menu menu : allMenus) {
-            menusByParentId.computeIfAbsent(menu.getParentId(), k -> new ArrayList<>()).add(menu);
+            menusByParentId.computeIfAbsent(menu.getParentId(), k                                                                                                                                                                                                                                                         -> new ArrayList<>()).add(menu);
         }
 
         List<Menu> rootMenus = menusByParentId.getOrDefault(null, List.of());
         return rootMenus.stream()
+                .sorted(Comparator.comparingInt(Menu::getDisplayOrder).thenComparing(Menu::getId))
                 .map(root -> buildCategoryGroup(root, menusByParentId, allPermsByMenuId, Set.of(), false))
-                .sorted(Comparator.comparing(MenuCategoryGroup::getMenuId))
                 .toList();
     }
 
@@ -163,8 +163,8 @@ public class RolePermissionService implements RoleService {
         List<Menu> rootMenus = menusByParentId.getOrDefault(null, List.of());
 
         List<MenuCategoryGroup> groups = rootMenus.stream()
+                .sorted(Comparator.comparingInt(Menu::getDisplayOrder).thenComparing(Menu::getId))
                 .map(root -> buildCategoryGroup(root, menusByParentId, allPermsByMenuId, myGrantedPermissionIds, true))
-                .sorted(Comparator.comparing(MenuCategoryGroup::getMenuId))
                 .toList();
 
         // 엔티티 → 응답 DTO 변환은 Converters 컴포넌트에 위임한다. (b 프로젝트의 converts 패턴)
@@ -181,8 +181,8 @@ public class RolePermissionService implements RoleService {
         List<Menu> subMenuList = menusByParentId.getOrDefault(root.getId(), List.of());
 
         List<RoleSubMenu> roleSubMenus = subMenuList.stream()
+                .sorted(Comparator.comparingInt(Menu::getDisplayOrder).thenComparing(Menu::getId))
                 .map(subMenu -> buildSubMenu(subMenu, menusByParentId, allPermsByMenuId, grantedIds, onlyGranted))
-                .sorted(Comparator.comparing(RoleSubMenu::getSubMenuId))
                 .toList();
 
         return new MenuCategoryGroup(
@@ -208,6 +208,7 @@ public class RolePermissionService implements RoleService {
             // Case A: 3 Depth -> 2depth 에는 액션 없음, 액션은 leaf 에 채워짐
             subMenuActions = List.of();
             roleLeafMenus = leafMenuList.stream()
+                    .sorted(Comparator.comparingInt(Menu::getDisplayOrder).thenComparing(Menu::getId))
                     .map(leafMenu -> {
                         List<MenuPermission> definedPerms =
                                 allPermsByMenuId.getOrDefault(leafMenu.getId(), List.of());
@@ -220,7 +221,6 @@ public class RolePermissionService implements RoleService {
                                 finalActions
                         );
                     })
-                    .sorted(Comparator.comparing(RoleLeafMenu::getLeafMenuId))
                     .toList();
         } else {
             // Case B: 2 Depth (자식이 없음 -> 본인이 Leaf 역할)

@@ -15,10 +15,10 @@ import java.time.LocalDateTime;
  */
 @Data
 @Table("tb_ann_content")
-public class TbAnnContent implements Persistable<String> {
+public class TbAnnContent implements Persistable<Long> {
 
     @Id
-    private String id;
+    private Long id;
 
     private String title;
     private String type;
@@ -32,7 +32,7 @@ public class TbAnnContent implements Persistable<String> {
     private Boolean disable = false;
 
     @Override
-    public String getId() {
+    public Long getId() {
         return id;
     }
 

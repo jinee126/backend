@@ -16,7 +16,7 @@ import java.util.List;
  *   "contents": "&lt;p&gt;...&lt;/p&gt;",
  *   "creator": "hong",        // 등록 시
  *   "editor": "kim",          // 수정 시 (없으면 creator 사용)
- *   "receiver_ids": [1, 2, 3]
+ *   "receiver_ids": ["1", "2", "3"]
  * }
  * </pre>
  */
@@ -24,5 +24,5 @@ import java.util.List;
 @Getter
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public class AnnContentRequest extends AnnContent {
-    private List<Long> receiverIds;
+    private List<String> receiverIds;
 }

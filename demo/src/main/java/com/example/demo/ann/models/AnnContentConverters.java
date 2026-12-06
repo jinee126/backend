@@ -40,7 +40,7 @@ public class AnnContentConverters {
     /** 목록 항목: 엔티티 → 모델 */
     public AnnContent converts(TbAnnContent origin) {
         AnnContent target = new AnnContent();
-        target.setId(origin.getId());
+        target.setId(String.valueOf(origin.getId()));
         target.setTitle(origin.getTitle());
         target.setType(origin.getType());
         target.setContents(origin.getContents());
@@ -53,7 +53,7 @@ public class AnnContentConverters {
     /** 상세: 엔티티 + 대상 수신자 → 상세 응답 */
     public AnnContentReponse converts(TbAnnContent origin, List<AnnReceiverResponse> receivers) {
         AnnContentReponse target = new AnnContentReponse();
-        target.setId(origin.getId());
+        target.setId(String.valueOf(origin.getId()));
         target.setTitle(origin.getTitle());
         target.setType(origin.getType());
         target.setContents(origin.getContents());

@@ -13,15 +13,15 @@ import java.util.Set;
 public interface AnnReceiverService {
 
     /** 안내문구 상세용 대상 수신자 목록 (발송 상태 포함) */
-    Flux<AnnReceiverResponse> getReceivers(String annId);
+    Flux<AnnReceiverResponse> getReceivers(Long annId);
 
     /** 수신자 매핑 추가 */
-    Mono<Long> insertAll(String annId, Collection<Long> receiverIds, String creator);
+    Mono<Long> insertAll(Long annId, Collection<Long> receiverIds, String creator);
 
     /**
      * 기존 매핑과 비교해 제거된 수신자는 삭제, 새로 선택된 수신자만 추가한다.
      *
      * @return 새로 추가된 수신자 ID (메일 발송 대상)
      */
-    Mono<Set<Long>> syncReceivers(String annId, Set<Long> receiverIds, String editor);
+    Mono<Set<Long>> syncReceivers(Long annId, Set<Long> receiverIds, String editor);
 }

@@ -6,7 +6,7 @@ import org.springframework.data.r2dbc.repository.R2dbcRepository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-public interface AnnContentRepository extends R2dbcRepository<TbAnnContent, String> {
+public interface AnnContentRepository extends R2dbcRepository<TbAnnContent, Long> {
 
     @Query("SELECT * FROM tb_ann_content WHERE disable = false AND title LIKE :keyword "
             + "ORDER BY create_date DESC LIMIT :size OFFSET :offset")
@@ -16,5 +16,5 @@ public interface AnnContentRepository extends R2dbcRepository<TbAnnContent, Stri
     Mono<Long> countAllByDisableAndKeyword(String keyword);
 
     @Query("SELECT * FROM tb_ann_content WHERE id = :id AND disable = false")
-    Mono<TbAnnContent> findByIdAndDisableFalse(String id);
+    Mono<TbAnnContent> findByIdAndDisableFalse(Long id);
 }

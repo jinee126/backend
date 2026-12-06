@@ -22,12 +22,12 @@ public class AnnReceiverServiceImpl implements AnnReceiverService {
     private final AnnReceiverConverters converters;
 
     @Override
-    public Flux<AnnReceiverResponse> getReceivers(String annId) {
-        return repository.findReceiversByAnnId(Long.valueOf(annId));
+    public Flux<AnnReceiverResponse> getReceivers(Long annId) {
+        return repository.findReceiversByAnnId(annId);
     }
 
     @Override
-    public Mono<Long> insertAll(String annId, Collection<Long> receiverIds, String creator) {
+    public Mono<Long> insertAll(Long annId, Collection<Long> receiverIds, String creator) {
         if (receiverIds.isEmpty()) {
             return Mono.just(0L);
         }
@@ -45,8 +45,8 @@ public class AnnReceiverServiceImpl implements AnnReceiverService {
     }
 
     @Override
-    public Mono<Set<Long>> syncReceivers(String annId, Set<Long> receiverIds, String editor) {
-        return repository.findAllByAnnId(Long.valueOf(annId))
+    public Mono<Set<Long>> syncReceivers(Long annId, Set<Long> receiverIds, String editor) {
+        return repository.findAllByAnnId(annId)
                 .map(TbAnnReceiver::getReceiverId)
                 .collectList()
                 .flatMap(existing -> {
@@ -57,7 +57,7 @@ public class AnnReceiverServiceImpl implements AnnReceiverService {
 
                     Mono<Long> delete = toRemove.isEmpty()
                             ? Mono.just(0L)
-                            : repository.deleteByAnnIdAndReceiverIdIn(Long.valueOf(annId), toRemove);
+                            : repository.deleteByAnnIdAndReceiverIdIn(annId, toRemove);
                     return delete
                             .then(insertAll(annId, toAdd, editor))
                             .thenReturn(toAdd);

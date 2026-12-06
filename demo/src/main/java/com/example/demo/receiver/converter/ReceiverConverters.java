@@ -12,7 +12,7 @@ public class ReceiverConverters {
 
     public ReceiverResponse converts(Receiver origin) {
         ReceiverResponse target = new ReceiverResponse();
-        target.setId(origin.getId());
+        target.setId(String.valueOf(origin.getId()));
         target.setName(origin.getName());
         target.setEmail(origin.getEmail());
         target.setRecvYn(origin.getRecvYn());
