@@ -5,7 +5,6 @@ import com.example.demo.ann.models.AnnContent;
 import com.example.demo.ann.models.AnnContentConverters;
 import com.example.demo.ann.models.AnnContentReponse;
 import com.example.demo.ann.models.AnnContentRequest;
-import com.example.demo.ann.models.AnnReceiverCount;
 import com.example.demo.ann.repository.AnnContentRepository;
 import com.example.demo.ann.repository.AnnReceiverRepository;
 import com.example.demo.common.ApiPageResponse;
@@ -18,7 +17,6 @@ import reactor.core.publisher.Mono;
 
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -93,13 +91,12 @@ public class AnnContentServiceImpl implements AnnContentService {
             return Mono.just(contents);
         }
         List<Long> annIds = contents.stream()
-                .map(c -> Long.valueOf(c.getId()))
+                .map(AnnContent::getId)
                 .toList();
         return annReceiverRepository.countGroupByAnnId(annIds)
-                .collectMap(AnnReceiverCount::annId, AnnReceiverCount::receiverCount)
+                .collectMap(AnnContent::getId, AnnContent::getReceiverCount)
                 .map(countMap -> {
-                    contents.forEach(c -> c.setReceiverCount(
-                            countMap.getOrDefault(Long.valueOf(c.getId()), 0L).intValue()));
+                    contents.forEach(c -> c.setReceiverCount(countMap.getOrDefault(c.getId(), 0)));
                     return contents;
                 });
     }

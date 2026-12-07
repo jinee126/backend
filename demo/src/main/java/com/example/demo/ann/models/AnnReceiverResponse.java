@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 @Getter
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public class AnnReceiverResponse {
-    private String receiverId;
+    private Long receiverId;
     private String name;
     private String email;
     private String recvYn;

@@ -15,7 +15,7 @@ import java.util.List;
 @Getter
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public class AnnContentReponse {
-    private String id;
+    private Long id;
     private String title;
     private String type;
     private String contents;

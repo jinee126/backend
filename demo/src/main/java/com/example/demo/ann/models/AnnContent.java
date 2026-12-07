@@ -12,7 +12,7 @@ import lombok.Setter;
 @Getter
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public class AnnContent {
-    private String id;
+    private Long id;
     private String title;
     private String type;
     private String contents;

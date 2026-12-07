@@ -1,7 +1,7 @@
 package com.example.demo.ann.repository;
 
 import com.example.demo.ann.entity.TbAnnReceiver;
-import com.example.demo.ann.models.AnnReceiverCount;
+import com.example.demo.ann.models.AnnContent;
 import com.example.demo.ann.models.AnnReceiverResponse;
 import org.springframework.data.r2dbc.repository.Query;
 import org.springframework.data.r2dbc.repository.R2dbcRepository;
@@ -37,8 +37,11 @@ public interface AnnReceiverRepository extends R2dbcRepository<TbAnnReceiver, Lo
             """)
     Flux<AnnReceiverResponse> findReceiversByAnnId(Long annId);
 
-    /** 안내문구 목록용: ann_id 들의 대상 수신자 수를 한 번에 집계한다. */
-    @Query("SELECT ann_id AS ann_id, COUNT(*) AS receiver_count FROM tb_ann_receiver "
+    /**
+     * 안내문구 목록용: ann_id 들의 대상 수신자 수를 한 번에 집계한다.
+     * ann_id 를 id 에 매핑하고 나머지 필드는 비어 있다.
+     */
+    @Query("SELECT ann_id AS id, COUNT(*) AS receiver_count FROM tb_ann_receiver "
             + "WHERE ann_id IN (:annIds) GROUP BY ann_id")
-    Flux<AnnReceiverCount> countGroupByAnnId(Collection<Long> annIds);
+    Flux<AnnContent> countGroupByAnnId(Collection<Long> annIds);
 }
