@@ -29,4 +29,13 @@ public interface AnnContentService {
      * @return 수정된 안내문구 id
      */
     Mono<String> update(String id, AnnContentRequest req);
+
+    /**
+     * 안내문구 삭제(소프트 삭제). 행을 지우지 않고 disable = true 로 바꿔
+     * 목록/상세 조회에서 제외되도록 한다. 수신자/발송 이력은 그대로 둔다.
+     *
+     * @param editor 삭제 처리자 (없으면 기존 editor 유지)
+     * @return 삭제된 안내문구 id
+     */
+    Mono<String> delete(String id, String editor);
 }

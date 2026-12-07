@@ -131,6 +131,19 @@ public class AnnContentServiceImpl implements AnnContentService {
         });
     }
 
+    @Override
+    public Mono<String> delete(String id, String editor) {
+        return Mono.defer(() -> {
+            Long annId = toLong(id, "id");
+
+            // 행을 삭제하지 않고 disable = true 로 바꾼다. (이미 삭제된 건 findAnn 에서 404)
+            return findAnn(annId)
+                    .flatMap(ann -> repository.save(converters.disable(ann, editor)))
+                    .map(saved -> String.valueOf(saved.getId()))
+                    .as(transactionalOperator::transactional);
+        });
+    }
+
     /** 수정 트랜잭션 결과: 저장된 안내문구 + 새로 추가된 수신자 ID */
     private record SavedAnn(TbAnnContent ann, Set<Long> addedReceiverIds) {
     }

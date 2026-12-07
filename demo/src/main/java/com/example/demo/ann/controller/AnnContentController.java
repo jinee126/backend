@@ -9,6 +9,7 @@ import com.example.demo.common.ApiResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -51,5 +52,12 @@ public class AnnContentController {
     public Mono<ResponseEntity<ApiResult<String>>> update(@PathVariable("id") String id,
                                                           @RequestBody AnnContentRequest req) {
         return service.update(id, req).map(ApiResult::success);
+    }
+
+    /** 안내문구 삭제 (소프트 삭제: disable = true) → 삭제된 id */
+    @DeleteMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
+    public Mono<ResponseEntity<ApiResult<String>>> delete(@PathVariable("id") String id,
+                                                          @RequestParam(required = false) String editor) {
+        return service.delete(id, editor).map(ApiResult::success);
     }
 }

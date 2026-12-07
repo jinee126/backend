@@ -37,6 +37,15 @@ public class AnnContentConverters {
         return target;
     }
 
+    /** 삭제(소프트): disable = true 로 바꾸고 수정자/수정일을 기록한다. */
+    public TbAnnContent disable(TbAnnContent target, String editor) {
+        target.setDisable(true);
+        Optional.ofNullable(editor).ifPresent(target::setEditor);
+        // MySQL ON UPDATE 는 컬럼을 기존 값 그대로 명시하면 갱신되지 않으므로 직접 넣는다.
+        target.setUpdateDate(LocalDateTime.now());
+        return target;
+    }
+
     /** 목록 항목: 엔티티 → 모델 */
     public AnnContent converts(TbAnnContent origin) {
         AnnContent target = new AnnContent();
