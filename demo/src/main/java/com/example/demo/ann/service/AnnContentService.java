@@ -41,5 +41,5 @@ public interface AnnContentService {
      * @param editor 삭제 처리자 (없으면 기존 editor 유지)
      * @return 빈 문자열
      */
-    Mono<String> delete(List<String> ids, String editor);
+    Mono<String> delete(List<Long> ids, String editor);
 }

@@ -26,16 +26,15 @@ public class AnnSendHistoryController {
 
     /**
      * 발송 이력 목록 (최신순, 페이지네이션).
-     * annId / receiverId / status 로 선택 필터링한다.
+     * keyword 로 안내문구 제목 또는 수신자 이름을 검색한다.
+     * 삭제된 안내문구(disable = true)의 이력은 제외된다.
      */
     @GetMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
     public Mono<ResponseEntity<ApiResult<ApiPageResponse<AnnSendHistory>>>> gets(
-            @RequestParam(required = false) String annId,
-            @RequestParam(required = false) String receiverId,
-            @RequestParam(required = false) Integer status,
+            @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        return service.gets(annId, receiverId, status, page, size).map(ApiResult::success);
+        return service.gets(keyword, page, size).map(ApiResult::success);
     }
 
     /** 발송 이력 단건 조회 */

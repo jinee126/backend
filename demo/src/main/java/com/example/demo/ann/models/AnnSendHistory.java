@@ -16,7 +16,11 @@ import lombok.Setter;
 public class AnnSendHistory {
     private Long id;
     private Long annId;
+    /** 안내문구 제목 (tb_ann_content.title) */
+    private String annTitle;
     private Long receiverId;
+    /** 수신자 이름 (tb_receiver.name) */
+    private String receiverName;
     /** 발송 상태 코드 (100 대기 / 200 성공 / 500 실패) */
     private Integer status;
     /** 발송 상태 라벨 (PENDING / SUCCESS / FAIL) */

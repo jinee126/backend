@@ -25,16 +25,15 @@ public class AnnSendHistoryServiceImpl implements AnnSendHistoryService {
     private final AnnSendHistoryConverters converters;
 
     @Override
-    public Mono<ApiPageResponse<AnnSendHistory>> gets(String annId, String receiverId, Integer status, int page, int size) {
+    public Mono<ApiPageResponse<AnnSendHistory>> gets(String keyword, int page, int size) {
         return Mono.defer(() -> {
-            Long annIdValue = toLongOrNull(annId, "annId");
-            Long receiverIdValue = toLongOrNull(receiverId, "receiverId");
+            String like = (keyword == null || keyword.isBlank()) ? "%" : "%" + keyword + "%";
             long offset = (long) page * size;
 
-            Mono<List<AnnSendHistory>> contentMono = repository.search(annIdValue, receiverIdValue, status, size, offset)
+            Mono<List<AnnSendHistory>> contentMono = repository.search(like, size, offset)
                     .map(converters::converts)
                     .collectList();
-            Mono<Long> totalMono = repository.countSearch(annIdValue, receiverIdValue, status);
+            Mono<Long> totalMono = repository.countSearch(like);
 
             return Mono.zip(contentMono, totalMono)
                     .map(tuple -> {
@@ -51,14 +50,6 @@ public class AnnSendHistoryServiceImpl implements AnnSendHistoryService {
         return Mono.defer(() -> repository.findById(toLong(id, "id"))
                 .switchIfEmpty(Mono.error(new AnnException(ErrorCode.NOT_FOUND, "id=" + id)))
                 .map(converters::converts));
-    }
-
-    /** 빈 값/ null 이면 필터 미적용(null), 값이 있으면 Long 으로 변환한다. */
-    private static Long toLongOrNull(String value, String field) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        return toLong(value, field);
     }
 
     /** String id → Long. 숫자가 아니면 400(INVALID_INPUT) */
