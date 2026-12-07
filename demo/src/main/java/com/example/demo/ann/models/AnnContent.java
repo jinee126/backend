@@ -19,4 +19,6 @@ public class AnnContent {
     private String creator;
     private String editor;
     private String createDate;
+    /** 해당 안내문구의 대상 수신자 수 (tb_ann_receiver) */
+    private Integer receiverCount;
 }

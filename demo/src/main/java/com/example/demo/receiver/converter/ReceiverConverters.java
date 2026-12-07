@@ -1,7 +1,7 @@
 package com.example.demo.receiver.converter;
 
-import com.example.demo.receiver.dto.ReceiverResponse;
-import com.example.demo.receiver.entity.Receiver;
+import com.example.demo.receiver.dto.Receiver;
+import com.example.demo.receiver.entity.TbReceiver;
 import org.springframework.stereotype.Component;
 
 /**
@@ -10,8 +10,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class ReceiverConverters {
 
-    public ReceiverResponse converts(Receiver origin) {
-        ReceiverResponse target = new ReceiverResponse();
+    /** 엔티티 → 프론트 객체 */
+    public Receiver converts(TbReceiver origin) {
+        Receiver target = new Receiver();
         target.setId(String.valueOf(origin.getId()));
         target.setName(origin.getName());
         target.setEmail(origin.getEmail());

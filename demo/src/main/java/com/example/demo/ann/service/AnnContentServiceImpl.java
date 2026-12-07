@@ -5,7 +5,9 @@ import com.example.demo.ann.models.AnnContent;
 import com.example.demo.ann.models.AnnContentConverters;
 import com.example.demo.ann.models.AnnContentReponse;
 import com.example.demo.ann.models.AnnContentRequest;
+import com.example.demo.ann.models.AnnReceiverCount;
 import com.example.demo.ann.repository.AnnContentRepository;
+import com.example.demo.ann.repository.AnnReceiverRepository;
 import com.example.demo.common.ApiPageResponse;
 import com.example.demo.common.ErrorCode;
 import com.example.demo.receiver.repository.ReceiverRepository;
@@ -16,6 +18,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -37,6 +40,7 @@ import java.util.Set;
 public class AnnContentServiceImpl implements AnnContentService {
 
     private final AnnContentRepository repository;
+    private final AnnReceiverRepository annReceiverRepository;
     private final AnnReceiverService annReceiverService;
     private final ReceiverRepository receiverRepository;
     private final AnnSendService annSendService;
@@ -70,7 +74,8 @@ public class AnnContentServiceImpl implements AnnContentService {
 
         Mono<List<AnnContent>> contentMono = repository.findAllByDisable(like, size, offset)
                 .map(converters::converts)
-                .collectList();
+                .collectList()
+                .flatMap(this::fillReceiverCounts);
         Mono<Long> totalMono = repository.countAllByDisableAndKeyword(like);
 
         return Mono.zip(contentMono, totalMono)
@@ -79,6 +84,23 @@ public class AnnContentServiceImpl implements AnnContentService {
                     int totalPages = size == 0 ? 0 : (int) Math.ceil((double) totalElements / size);
                     boolean isLast = page >= totalPages - 1;
                     return ApiPageResponse.of(tuple.getT1(), totalElements, page, totalPages, page, isLast);
+                });
+    }
+
+    /** 목록 각 항목에 tb_ann_receiver 대상 수신자 수를 채운다. (ann_id 들을 한 번에 집계) */
+    private Mono<List<AnnContent>> fillReceiverCounts(List<AnnContent> contents) {
+        if (contents.isEmpty()) {
+            return Mono.just(contents);
+        }
+        List<Long> annIds = contents.stream()
+                .map(c -> Long.valueOf(c.getId()))
+                .toList();
+        return annReceiverRepository.countGroupByAnnId(annIds)
+                .collectMap(AnnReceiverCount::annId, AnnReceiverCount::receiverCount)
+                .map(countMap -> {
+                    contents.forEach(c -> c.setReceiverCount(
+                            countMap.getOrDefault(Long.valueOf(c.getId()), 0L).intValue()));
+                    return contents;
                 });
     }
 

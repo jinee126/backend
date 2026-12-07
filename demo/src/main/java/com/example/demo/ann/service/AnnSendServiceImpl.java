@@ -7,7 +7,7 @@ import com.example.demo.ann.repository.AnnSendHistoryRepository;
 import com.example.demo.mail.MailClient;
 import com.example.demo.mail.MailSendRequest;
 import com.example.demo.mail.MailSendResult;
-import com.example.demo.receiver.entity.Receiver;
+import com.example.demo.receiver.entity.TbReceiver;
 import com.example.demo.receiver.repository.ReceiverRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -41,7 +41,7 @@ public class AnnSendServiceImpl implements AnnSendService {
                 .then();
     }
 
-    private Mono<Void> sendOne(TbAnnContent ann, Receiver receiver, String requester) {
+    private Mono<Void> sendOne(TbAnnContent ann, TbReceiver receiver, String requester) {
         LocalDateTime attemptDate = LocalDateTime.now();
         MailSendRequest request = new MailSendRequest(
                 receiver.getEmail(), receiver.getName(), ann.getTitle(), ann.getContents());

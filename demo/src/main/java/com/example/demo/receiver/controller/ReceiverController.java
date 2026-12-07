@@ -1,7 +1,7 @@
 package com.example.demo.receiver.controller;
 
 import com.example.demo.common.ApiResult;
-import com.example.demo.receiver.dto.ReceiverResponse;
+import com.example.demo.receiver.dto.Receiver;
 import com.example.demo.receiver.service.ReceiverService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,7 +27,7 @@ public class ReceiverController {
      * 예) GET /api/v1/receivers
      */
     @GetMapping("/api/v1/receivers")
-    public Mono<ResponseEntity<ApiResult<List<ReceiverResponse>>>> getReceivers() {
+    public Mono<ResponseEntity<ApiResult<List<Receiver>>>> getReceivers() {
         return receiverService.getReceivers()
                 .map(ApiResult::success);
     }

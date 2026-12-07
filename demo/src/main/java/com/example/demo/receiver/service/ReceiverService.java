@@ -1,6 +1,6 @@
 package com.example.demo.receiver.service;
 
-import com.example.demo.receiver.dto.ReceiverResponse;
+import com.example.demo.receiver.dto.Receiver;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
@@ -11,5 +11,5 @@ import java.util.List;
 public interface ReceiverService {
 
     /** 사용자 목록 팝업용 전체 수신자 목록 (이름순) */
-    Mono<List<ReceiverResponse>> getReceivers();
+    Mono<List<Receiver>> getReceivers();
 }

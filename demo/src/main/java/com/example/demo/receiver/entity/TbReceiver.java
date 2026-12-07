@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 @Data
 @NoArgsConstructor
 @Table("tb_receiver")
-public class Receiver implements Persistable<Long> {
+public class TbReceiver implements Persistable<Long> {
 
     @Id
     @Column("id")
@@ -46,7 +46,7 @@ public class Receiver implements Persistable<Long> {
     private LocalDateTime updateDate;
 
     /** 신규 수신자 생성용 생성자. id 는 DB 가 채운다. */
-    public Receiver(String name, String email, String recvYn, String creator) {
+    public TbReceiver(String name, String email, String recvYn, String creator) {
         this.name = name;
         this.email = email;
         this.recvYn = recvYn;
