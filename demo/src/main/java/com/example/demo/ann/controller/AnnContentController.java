@@ -58,8 +58,8 @@ public class AnnContentController {
 
     /** 안내문구 삭제 (여러 건 소프트 삭제: disable = true) → 삭제된 id 목록 */
     @DeleteMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Mono<ResponseEntity<ApiResult<List<String>>>> delete(@RequestBody List<String> ids,
-                                                                @RequestParam(required = false) String editor) {
+    public Mono<ResponseEntity<ApiResult<String>>> delete(@RequestBody List<String> ids,
+                                                          @RequestParam(required = false) String editor) {
         return service.delete(ids, editor).map(ApiResult::success);
     }
 }

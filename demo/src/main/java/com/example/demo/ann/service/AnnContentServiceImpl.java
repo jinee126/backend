@@ -133,7 +133,7 @@ public class AnnContentServiceImpl implements AnnContentService {
     }
 
     @Override
-    public Mono<List<String>> delete(List<String> ids, String editor) {
+    public Mono<String> delete(List<String> ids, String editor) {
         return Mono.defer(() -> {
             Set<Long> annIds = toAnnIds(ids);
             if (annIds.isEmpty()) {
@@ -141,13 +141,13 @@ public class AnnContentServiceImpl implements AnnContentService {
             }
 
             // 요청한 id 를 하나의 트랜잭션에서 순서대로 disable = true 로 바꾼다.
-            // 없는(이미 삭제됐거나 존재하지 않는) id 는 건너뛰고, 실제로 삭제된 id 만 반환한다.
+            // 없는(이미 삭제됐거나 존재하지 않는) id 는 건너뛴다.
             return Flux.fromIterable(annIds)
                     .concatMap(annId -> repository.findByIdAndDisableFalse(annId)
-                            .flatMap(ann -> repository.save(converters.disable(ann, editor)))
-                            .map(saved -> String.valueOf(saved.getId())))
-                    .collectList()
-                    .as(transactionalOperator::transactional);
+                            .flatMap(ann -> repository.save(converters.disable(ann, editor))))
+                    .then()
+                    .as(transactionalOperator::transactional)
+                    .then(Mono.just(""));
         });
     }
 

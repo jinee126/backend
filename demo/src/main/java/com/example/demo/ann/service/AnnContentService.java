@@ -35,11 +35,11 @@ public interface AnnContentService {
     /**
      * 안내문구 삭제(소프트 삭제, 여러 건). 행을 지우지 않고 disable = true 로 바꿔
      * 목록/상세 조회에서 제외되도록 한다. 수신자/발송 이력은 그대로 둔다.
-     * 없는(이미 삭제됐거나 존재하지 않는) id 는 건너뛰고 실제로 삭제된 id 만 돌려준다.
+     * 없는(이미 삭제됐거나 존재하지 않는) id 는 건너뛴다.
      *
      * @param ids    삭제할 안내문구 id 목록
      * @param editor 삭제 처리자 (없으면 기존 editor 유지)
-     * @return 삭제된 안내문구 id 목록
+     * @return 빈 문자열
      */
-    Mono<List<String>> delete(List<String> ids, String editor);
+    Mono<String> delete(List<String> ids, String editor);
 }
