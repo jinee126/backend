@@ -136,9 +136,10 @@ public class AnnContentServiceImpl implements AnnContentService {
     @Override
     public Mono<String> delete(List<String> ids, String editor) {
         // 요청한 id 를 하나의 트랜잭션에서 disable = true 로 바꾼다.
-        // 없는(이미 삭제됐거나 존재하지 않는) id 는 건너뛴다.
+        // 없는(이미 삭제됐거나 존재하지 않는) id 가 있으면 전체 롤백 후 404.
         return Flux.fromIterable(ids)
                 .flatMap(id -> repository.findByIdAndDisableFalse(toLong(id, "ids"))
+                        .switchIfEmpty(Mono.error(new AnnException(ErrorCode.ANN_NOT_FOUND, "id=" + id)))
                         .flatMap(ann -> {
                             ann.setEditor(editor);
                             ann.setUpdateDate(LocalDateTime.now());
