@@ -13,6 +13,7 @@ import com.example.demo.receiver.repository.ReceiverRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.LinkedHashSet;
@@ -132,14 +133,20 @@ public class AnnContentServiceImpl implements AnnContentService {
     }
 
     @Override
-    public Mono<String> delete(String id, String editor) {
+    public Mono<List<String>> delete(List<String> ids, String editor) {
         return Mono.defer(() -> {
-            Long annId = toLong(id, "id");
+            Set<Long> annIds = toAnnIds(ids);
+            if (annIds.isEmpty()) {
+                return Mono.error(new AnnException(ErrorCode.INVALID_INPUT, "ids"));
+            }
 
-            // 행을 삭제하지 않고 disable = true 로 바꾼다. (이미 삭제된 건 findAnn 에서 404)
-            return findAnn(annId)
-                    .flatMap(ann -> repository.save(converters.disable(ann, editor)))
-                    .map(saved -> String.valueOf(saved.getId()))
+            // 요청한 id 를 하나의 트랜잭션에서 순서대로 disable = true 로 바꾼다.
+            // 없는(이미 삭제됐거나 존재하지 않는) id 는 건너뛰고, 실제로 삭제된 id 만 반환한다.
+            return Flux.fromIterable(annIds)
+                    .concatMap(annId -> repository.findByIdAndDisableFalse(annId)
+                            .flatMap(ann -> repository.save(converters.disable(ann, editor)))
+                            .map(saved -> String.valueOf(saved.getId())))
+                    .collectList()
                     .as(transactionalOperator::transactional);
         });
     }
@@ -172,12 +179,22 @@ public class AnnContentServiceImpl implements AnnContentService {
 
     /** 화면에서 온 수신자 ID(String) 목록 → 중복/빈 값 제거 후 Long 집합 */
     private static Set<Long> toReceiverIds(List<String> receiverIds) {
+        return toLongSet(receiverIds, "receiverIds");
+    }
+
+    /** 화면에서 온 안내문구 ID(String) 목록 → 중복/빈 값 제거 후 Long 집합 */
+    private static Set<Long> toAnnIds(List<String> ids) {
+        return toLongSet(ids, "ids");
+    }
+
+    /** String id 목록 → 중복/빈 값 제거 후 Long 집합 (숫자가 아니면 400) */
+    private static Set<Long> toLongSet(List<String> values, String field) {
         Set<Long> result = new LinkedHashSet<>();
-        if (receiverIds != null) {
-            receiverIds.stream()
+        if (values != null) {
+            values.stream()
                     .filter(Objects::nonNull)
                     .filter(value -> !value.isBlank())
-                    .map(value -> toLong(value, "receiverIds"))
+                    .map(value -> toLong(value, field))
                     .forEach(result::add);
         }
         return result;

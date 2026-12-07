@@ -6,6 +6,8 @@ import com.example.demo.ann.models.AnnContentRequest;
 import com.example.demo.ann.service.AnnContentService;
 import com.example.demo.common.ApiPageResponse;
 import com.example.demo.common.ApiResult;
+
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -54,10 +56,10 @@ public class AnnContentController {
         return service.update(id, req).map(ApiResult::success);
     }
 
-    /** 안내문구 삭제 (소프트 삭제: disable = true) → 삭제된 id */
-    @DeleteMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Mono<ResponseEntity<ApiResult<String>>> delete(@PathVariable("id") String id,
-                                                          @RequestParam(required = false) String editor) {
-        return service.delete(id, editor).map(ApiResult::success);
+    /** 안내문구 삭제 (여러 건 소프트 삭제: disable = true) → 삭제된 id 목록 */
+    @DeleteMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
+    public Mono<ResponseEntity<ApiResult<List<String>>>> delete(@RequestBody List<String> ids,
+                                                                @RequestParam(required = false) String editor) {
+        return service.delete(ids, editor).map(ApiResult::success);
     }
 }
