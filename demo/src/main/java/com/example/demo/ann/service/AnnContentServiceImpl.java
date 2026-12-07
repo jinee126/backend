@@ -16,6 +16,7 @@ import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -134,21 +135,18 @@ public class AnnContentServiceImpl implements AnnContentService {
 
     @Override
     public Mono<String> delete(List<String> ids, String editor) {
-        return Mono.defer(() -> {
-            Set<Long> annIds = toAnnIds(ids);
-            if (annIds.isEmpty()) {
-                return Mono.error(new AnnException(ErrorCode.INVALID_INPUT, "ids"));
-            }
-
-            // 요청한 id 를 하나의 트랜잭션에서 순서대로 disable = true 로 바꾼다.
-            // 없는(이미 삭제됐거나 존재하지 않는) id 는 건너뛴다.
-            return Flux.fromIterable(annIds)
-                    .concatMap(annId -> repository.findByIdAndDisableFalse(annId)
-                            .flatMap(ann -> repository.save(converters.disable(ann, editor))))
-                    .then()
-                    .as(transactionalOperator::transactional)
-                    .then(Mono.just(""));
-        });
+        // 요청한 id 를 하나의 트랜잭션에서 disable = true 로 바꾼다.
+        // 없는(이미 삭제됐거나 존재하지 않는) id 는 건너뛴다.
+        return Flux.fromIterable(ids)
+                .flatMap(id -> repository.findByIdAndDisableFalse(toLong(id, "ids"))
+                        .flatMap(ann -> {
+                            ann.setEditor(editor);
+                            ann.setUpdateDate(LocalDateTime.now());
+                            ann.setDisable(true);
+                            return repository.save(ann);
+                        }))
+                .then(Mono.just(""))
+                .as(transactionalOperator::transactional);
     }
 
     /** 수정 트랜잭션 결과: 저장된 안내문구 + 새로 추가된 수신자 ID */
@@ -180,11 +178,6 @@ public class AnnContentServiceImpl implements AnnContentService {
     /** 화면에서 온 수신자 ID(String) 목록 → 중복/빈 값 제거 후 Long 집합 */
     private static Set<Long> toReceiverIds(List<String> receiverIds) {
         return toLongSet(receiverIds, "receiverIds");
-    }
-
-    /** 화면에서 온 안내문구 ID(String) 목록 → 중복/빈 값 제거 후 Long 집합 */
-    private static Set<Long> toAnnIds(List<String> ids) {
-        return toLongSet(ids, "ids");
     }
 
     /** String id 목록 → 중복/빈 값 제거 후 Long 집합 (숫자가 아니면 400) */
